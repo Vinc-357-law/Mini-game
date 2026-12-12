@@ -287,6 +287,15 @@ Concept: **ấm cúng – vui – không ồn ào**. Tông đỏ – xanh lá Gi
 
 **Đã kiểm tra** (Edge headless, đo bằng code: đáy bảng < đỉnh nút < đáy cột): 1920×1080, 1600×900, 1280×720, 1366×657 và màn dọc 800×1000 đều vừa; chùm quả không chạm bộ đếm quà; không có lỗi console.
 
+### 12/12/2026 — Sửa lỗi "web hiện chữ trần trên điện thoại" + đưa lên GitHub Pages ✅
+**Lỗi**: mở trên điện thoại thì web chỉ còn chữ đen, thẻ game thành link xanh gạch chân.
+**Nguyên nhân**: file `index.html` được gửi riêng qua Messenger (địa chỉ `content://com.facebook…`). Trình duyệt chỉ có một file đó, thiếu `css/`, `js/`, `assets/`. Code không lỗi: đủ file, đã push hết.
+**Đã làm**:
+- Thêm `.nojekyll` để GitHub Pages trả nguyên các file, không qua Jekyll.
+- Kiểm tra mọi đường dẫn mà `index.html`, CSS và `fonts.css` dùng: tất cả đều đã lên GitHub và **đúng chữ hoa/thường** (GitHub Pages phân biệt). `assets/audio/bgm.mp3` không có thì web tự dùng nhạc hộp nhạc, không lỗi.
+- README mục 1: thêm link web online, cảnh báo không gửi riêng `index.html`, ghi chú dữ liệu lưu riêng giữa mở bằng file và mở bằng link.
+- Bật Pages: repo **Settings → Pages → Deploy from a branch → `main` / `(root)`**. Link: https://vinc-357-law.github.io/Mini-game/
+
 ## Việc cần làm trước ngày tiệc (người dùng)
 1. Nhấp đúp `index.html` (luôn dùng cùng một trình duyệt), nhập dữ liệu thật trong Cài đặt (tên bé, danh sách các bé kèm trai/gái, khách, giải thưởng) → Xuất file sao lưu.
 2. Nối Google Sheet cho phần "Đoán xem bé bốc gì?" (README mục 7), bấm "Kiểm tra kết nối", lấy 1–2 điện thoại quét thử; xong vào Cài đặt → "Xoá phiếu đoán bé bốc gì".

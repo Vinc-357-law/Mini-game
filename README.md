@@ -16,6 +16,13 @@ Web viết bằng HTML/CSS/JS thuần, không cần webcam, không cần server 
 
 > Dữ liệu (danh sách, thẻ ước mơ, kết quả) lưu **trong trình duyệt đang dùng**. Hãy luôn mở bằng **cùng một trình duyệt trên cùng một máy**. Đổi sang trình duyệt hoặc máy khác thì dùng Xuất / Nhập file sao lưu.
 
+**Mở bằng link trên mạng (mọi máy, kể cả điện thoại):** https://vinc-357-law.github.io/Mini-game/
+(GitHub Pages, tự cập nhật vài phút sau mỗi lần push lên nhánh `main`.)
+
+> ⚠ **Không gửi riêng file `index.html`** qua Messenger, Zalo hay email: người nhận chỉ có một file, thiếu thư mục `css/`, `js/`, `assets/` nên web hiện chữ trần, không có màu và hình. Muốn gửi thì gửi **link ở trên**, hoặc nén **cả thư mục** thành file zip.
+>
+> Mở bằng file và mở bằng link là **2 nơi lưu dữ liệu khác nhau**: nhập ở cách này không thấy ở cách kia. Hãy chọn **một cách** dùng ở tiệc, hoặc chuyển dữ liệu bằng Xuất / Nhập file sao lưu.
+
 ## 2. Chuẩn bị trước tiệc (Cài đặt ⚙)
 
 Bấm biểu tượng ⚙ ở góc trên bên phải. Các ô đều nhập theo kiểu **mỗi dòng một mục**, dán từ Excel hoặc Zalo vào là được:
