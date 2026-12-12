@@ -296,6 +296,10 @@ Concept: **ấm cúng – vui – không ồn ào**. Tông đỏ – xanh lá Gi
 - README mục 1: thêm link web online, cảnh báo không gửi riêng `index.html`, ghi chú dữ liệu lưu riêng giữa mở bằng file và mở bằng link.
 - Bật Pages: repo **Settings → Pages → Deploy from a branch → `main` / `(root)`**. Link: https://vinc-357-law.github.io/Mini-game/
 
+**Đã kiểm tra trên link online**:
+- Cả 38 file (`index.html`, 5 file CSS, `fonts.css` + 27 font, `qrcode.js`, `app.bundle.js`, favicon) đều trả mã 200 và đúng kiểu nội dung (`text/css`, `application/javascript`, `font/woff2`, `image/svg+xml`). Dung lượng khớp bản trên máy; riêng `fonts.css` lệch 53 byte, có lẽ do khác ký tự xuống dòng (CRLF/LF).
+- Edge headless: trang chính ở 1600×900 đủ font, hình, con vật, 3 thẻ game; ở khung điện thoại 390×844 xếp một cột, không tràn ngang; Game 2 (`#tree`) mở được.
+
 ## Việc cần làm trước ngày tiệc (người dùng)
 1. Nhấp đúp `index.html` (luôn dùng cùng một trình duyệt), nhập dữ liệu thật trong Cài đặt (tên bé, danh sách các bé kèm trai/gái, khách, giải thưởng) → Xuất file sao lưu.
 2. Nối Google Sheet cho phần "Đoán xem bé bốc gì?" (README mục 7), bấm "Kiểm tra kết nối", lấy 1–2 điện thoại quét thử; xong vào Cài đặt → "Xoá phiếu đoán bé bốc gì".
