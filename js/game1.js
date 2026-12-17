@@ -1,6 +1,7 @@
 // Game 1 — "Con của tương lai": Bé Linh chọn nghề gì?
 // Khách quét mã QR (Google Form) đoán nghề. Chủ tiệc bấm 1 nút: vòng sáng chạy quanh các ô nghề,
-// chậm dần rồi dừng ở nghề tương lai của bé (ngẫu nhiên) → công bố + người đoán đúng → lưu thẻ kỷ niệm.
+// chậm dần rồi dừng ở nghề tương lai của bé (ngẫu nhiên) → công bố → lưu thẻ kỷ niệm.
+// Mã QR: ảnh chủ tiệc tự tạo, tải lên trong Cài đặt.
 import * as store from './storage.js';
 import { sfx } from './audio.js';
 import { kidSVG, frameSVG, svgToImage } from './art.js';
@@ -10,14 +11,10 @@ import * as form from './form.js';
 import { $, $$, el, esc, toast, download, sleep, randInt } from './ui.js';
 
 const W = 1600, H = 1200;
-const POLL_MS = 8000;
 
 let root;
 let active = false;
 let spinning = false;
-let pollTimer = 0;
-let votes = null;          // { votes: [{ name, career }], total } đọc từ Google Sheet
-let voteError = '';
 let result = null;         // nghề vừa gacha ra { name, emoji, key }
 let saved = false;
 let frameImg = null;
@@ -41,7 +38,6 @@ export function init(section) {
             <p class="qr-title">Quét mã đoán xem<br><b class="qr-baby"></b> sẽ làm nghề gì!</p>
             <div class="qr-box"></div>
             <p class="qr-link"></p>
-            <p class="qr-count"></p>
           </div>
           <button class="btn btn-primary btn-lg gacha-btn" data-act="gacha" data-primary>🎁 <span class="gacha-label"></span></button>
           <button class="btn btn-ghost btn-sm album-btn" data-act="album">
@@ -59,7 +55,6 @@ export function init(section) {
             <p class="rv-kicker"></p>
             <h2 class="rv-career"></h2>
             <p class="rv-stat"></p>
-            <div class="rv-names"></div>
             <div class="rv-actions">
               <button class="btn btn-primary btn-lg" data-act="save">💾 Lưu thẻ kỷ niệm</button>
               <button class="btn btn-ghost" data-act="back">↻ Quay lại</button>
@@ -112,13 +107,11 @@ export function enter() {
   renderMain();
   showStep('main');
   refreshCount();
-  poll();
 }
 
 export function leave() {
   active = false;
   spinning = false;
-  clearTimeout(pollTimer);
   closeSlideshow();
 }
 
@@ -167,71 +160,39 @@ function renderMain() {
   const phrase = store.babyPhrase();
   $('.qr-baby', root).textContent = phrase;
   $('.gacha-label', root).textContent = `${cap(phrase)} chọn nghề gì?`;
-  // Mã QR tới Google Form
+  // Mã QR: ảnh chủ tiệc tải lên; chưa có ảnh mà có link thì web tự vẽ QR từ link
   const box = $('.qr-box', root);
-  const link = form.hasForm() ? form.formUrl() : '';
-  if (box.dataset.url !== link) {
-    box.dataset.url = link;
-    box.classList.toggle('empty', !link);
-    box.innerHTML = link
-      ? (form.qrSVG(link) || '<p>Không tạo được mã QR</p>')
-      : '<div class="qr-empty"><b>Chưa có link Google Form</b><span>Vào Cài đặt ⚙ → "Google Form (Game 1)" để dán link.</span></div>';
+  const img = form.qrImage();
+  const link = form.formUrl();
+  const sig = img ? `img:${img.length}:${img.slice(-40)}` : `url:${link}`;
+  if (box.dataset.sig !== sig) {
+    box.dataset.sig = sig;
+    box.classList.toggle('empty', !form.hasQR());
+    box.classList.toggle('photo', !!img);
+    box.innerHTML = img
+      ? `<img src="${img}" alt="Mã QR Google Form">`
+      : form.hasQR()
+        ? (form.qrSVG(link) || '<p>Không tạo được mã QR</p>')
+        : '<div class="qr-empty"><b>Chưa có mã QR</b><span>Vào Cài đặt ⚙ → "Mã QR · Game 1" để tải ảnh mã QR lên.</span></div>';
   }
   $('.qr-link', root).textContent = link.replace(/^https?:\/\//, '');
   // Lưới nghề: mỗi ô là bé mặc đồ nghề đó
   const list = store.careers();
   const grid = $('.job-grid', root);
-  const sig = `${list.map((c) => c.name).join('|')}#${babyGender()}`;
-  if (grid.dataset.sig !== sig) {
-    grid.dataset.sig = sig;
+  const gsig = `${list.map((c) => c.name).join('|')}#${babyGender()}`;
+  if (grid.dataset.sig !== gsig) {
+    grid.dataset.sig = gsig;
     const cols = gridCols(list.length);
     grid.style.setProperty('--cols', cols);
     grid.style.setProperty('--rows', Math.max(1, Math.ceil(list.length / cols)));
     grid.innerHTML = list.length ? list.map((c, i) => `
       <div class="job" data-i="${i}" data-name="${esc(c.name)}">
-        <span class="job-votes" hidden></span>
         <div class="job-art">${kidSVG(c.key, babyGender(), '100%', '100%', true)}</div>
         <b class="job-name"><span class="em">${esc(c.emoji)}</span> ${esc(c.name)}</b>
       </div>`).join('')
       : '<p class="placeholder">Chưa có nghề nào. Vào Cài đặt để thêm danh sách nghề.</p>';
   }
   $('[data-act="gacha"]', root).disabled = !list.length || spinning;
-  renderVotes();
-}
-
-// Số phiếu khách đoán trên từng ô + tổng
-function renderVotes() {
-  const count = $('.qr-count', root);
-  if (!form.hasSheet()) { count.textContent = ''; $$('.job-votes', root).forEach((b) => { b.hidden = true; }); return; }
-  if (!votes) { count.textContent = voteError ? `⚠️ ${voteError}` : 'Đang đọc phiếu…'; return; }
-  count.textContent = `🗳️ ${votes.total} người đã đoán${voteError ? ' · ⚠️ mất kết nối, đang thử lại' : ''}`;
-  const per = {};
-  votes.votes.forEach((v) => { per[v.career] = (per[v.career] || 0) + 1; });
-  const top = Math.max(0, ...Object.values(per));
-  $$('.job', root).forEach((t) => {
-    const n = per[t.dataset.name] || 0;
-    const b = $('.job-votes', t);
-    b.hidden = !n;
-    b.textContent = n === top && n > 0 ? `👑 ${n}` : `${n}`;
-    t.classList.toggle('lead', n > 0 && n === top);
-  });
-}
-
-async function poll() {
-  clearTimeout(pollTimer);
-  if (!active) return;
-  if (form.hasSheet()) {
-    try {
-      votes = await form.readVotes();
-      voteError = '';
-    } catch (err) {
-      voteError = err.message;
-    }
-    if (!active) return;
-    renderVotes();
-    if (!$('[data-step="reveal"]', root).hidden) renderRevealStats();
-  }
-  pollTimer = setTimeout(poll, POLL_MS);
 }
 
 // ---------------- Gacha: vòng sáng chạy quanh các ô ----------------
@@ -301,29 +262,9 @@ function showReveal() {
   const save = $('[data-act="save"]', root);
   save.disabled = false;
   save.textContent = '💾 Lưu thẻ kỷ niệm';
-  renderRevealStats();
+  $('.rv-stat', root).textContent = `Chúc mừng ${store.babyPhrase()}! 🎉 Ai đoán đúng thì giơ tay nào!`;
   sfx.bloom();
   setTimeout(() => { sfx.sparkle(); sparkles($('.rv-kid', root)); }, 600);
-}
-
-function renderRevealStats() {
-  const stat = $('.rv-stat', root);
-  const names = $('.rv-names', root);
-  if (!result) return;
-  if (!form.hasSheet() || !votes) {
-    stat.textContent = form.hasSheet() ? 'Đang đếm người đoán đúng…' : `Chúc mừng ${store.babyPhrase()}! 🎉`;
-    names.innerHTML = '';
-    return;
-  }
-  const right = votes.votes.filter((v) => v.career === result.name);
-  const n = right.length;
-  stat.innerHTML = n
-    ? `🎉 <b>${n}</b> / ${votes.total} người đoán đúng!`
-    : votes.total ? `Chưa ai đoán đúng, ${esc(store.babyPhrase())} thật bất ngờ! 😄` : 'Chưa có ai tham gia đoán.';
-  const MAX = 24;
-  const list = right.map((v) => v.name || 'Khách');
-  names.innerHTML = list.slice(0, MAX).map((x) => `<span class="chip">${esc(x)}</span>`).join('')
-    + (n > MAX ? `<span class="chip more">+${n - MAX} người nữa</span>` : '');
 }
 
 async function saveCard() {

@@ -26,6 +26,8 @@ function go(name) {
   if (name === current) return;
   const prev = current && SCREENS[current];
   if (prev?.mod?.leave) prev.mod.leave();
+  // Ô nhập ở màn cũ còn giữ con trỏ thì phím Space/1/2/3 ở màn mới bị coi là đang gõ chữ → bỏ con trỏ
+  if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
   $$('.screen').forEach((s) => s.classList.remove('active'));
 
   const scr = SCREENS[name];

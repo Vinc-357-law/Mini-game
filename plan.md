@@ -27,7 +27,8 @@ Concept: **ấm cúng – vui – không ồn ào**. Tông đỏ – xanh lá Gi
 | 9 | Sửa lỗi logic lần 2 (vừa màn hình laptop, tên dài/trống, nút nhạc, phím Space, khay Game 2) | ✅ Xong |
 | 10 | Thêm chi tiết Noel cho sinh động (trang chính) | ✅ Xong |
 | 11 | Game 1: mã QR cho khách đoán nghề bé bốc + Google Sheet + giao diện chủ tiệc | ♻️ Thay bằng giai đoạn 12 |
-| 12 | Game 1 mới: QR Google Form + gacha vòng sáng, 16 nghề, nút "Bé Linh chọn nghề gì?", hiện số phiếu | ✅ Xong (chờ bạn tạo Google Form thật, README mục 7) |
+| 12 | Game 1 mới: QR Google Form + gacha vòng sáng, 16 nghề, nút "Bé Linh chọn nghề gì?" | ✅ Xong |
+| 13 | Game 1: dùng ảnh QR tự tạo, bỏ đếm phiếu + nút tạo Form tự động | ✅ Xong |
 
 ## Nhật ký tiến độ
 
@@ -341,9 +342,31 @@ Concept: **ấm cúng – vui – không ồn ào**. Tông đỏ – xanh lá Gi
 **Bổ sung (17/12/2026)**: nút **⚡ Chép mã tạo Form tự động** trong Cài đặt. Mã Google Apps Script lấy sẵn tên bé + danh sách nghề hiện tại; dán vào script.new, bấm Chạy một lần là Google tự tạo Form (2 câu hỏi), tạo Sheet câu trả lời đã chia sẻ xem và in ra 2 link để dán vào Cài đặt. README mục 7 thêm cách nhanh này. Đã kiểm tra: mã chép ra hợp lệ (`node --check`), đủ 16 nghề và tên bé.
 
 
+### 17/12/2026 — Giai đoạn 13: Mã QR tự tạo cho Game 1 ✅
+**Yêu cầu**: chủ tiệc tự tạo Google Form, tự tạo mã QR và link. Duyệt: **tải ảnh QR của mình lên** để hiện trên máy chiếu; **bỏ phần hiện số phiếu**; **bỏ nút "Chép mã tạo Form tự động"**.
+**Đã làm**
+- Cài đặt → mục **"Mã QR · Game 1"**:
+  - Nút **Chọn ảnh mã QR…** có xem trước và nút **Bỏ ảnh**. Ảnh lớn tự thu nhỏ còn 800px, vẽ không làm mịn nên mã vẫn sắc nét; lưu trong trình duyệt và có trong file sao lưu.
+  - Ô **Link Form** (không bắt buộc) hiện thành chữ dưới mã QR.
+  - Giữ nút "Chép danh sách nghề để dán vào Form".
+- Game 1 hiện **ảnh QR đã tải lên**. Chưa có ảnh mà có link thì web tự vẽ QR từ link; chưa có gì thì hiện hướng dẫn.
+- **Bỏ**:
+  - Phần đọc Google Sheet, số phiếu trên từng ô, dòng "x người đã đoán", danh sách người đoán đúng. Màn công bố giờ ghi "Chúc mừng bé Linh! 🎉 Ai đoán đúng thì giơ tay nào!".
+  - Nút tạo Form tự động.
+  - Ô link Sheet.
+  - `form.js` chỉ còn phần mã QR.
+- Sửa thêm: chuyển màn hình thì bỏ con trỏ khỏi ô nhập ở màn cũ. Trước đó, gõ trong Cài đặt rồi chuyển sang Game 1 thì phím `Space` bị coi là đang gõ chữ.
+- README mục 3 và **mục 7** viết lại: tự tạo Form, tạo QR, tải ảnh lên.
+
+**Đã kiểm tra** (Edge headless, `file://`):
+- Tải ảnh QR (1110px) lên → lưu, có xem trước, trạng thái "Đã có ảnh QR".
+- Game 1 hiện đúng ảnh + link, không còn ô đếm phiếu.
+- Gacha bằng `Space` → "Mai này bé Linh sẽ là Kỹ sư xây dựng 👷".
+- Bỏ ảnh → web tự vẽ QR từ link.
+- Gõ trong ô link rồi chuyển sang Game 1 → `Space` vẫn quay. Không có lỗi console.
 ## Việc cần làm trước ngày tiệc (người dùng)
 1. Nhấp đúp `index.html` hoặc mở link online (chọn một cách và dùng cố định), nhập dữ liệu thật trong Cài đặt (tên bé, bé gái/bé trai, danh sách nghề, các bé, khách, giải thưởng) → Xuất file sao lưu.
-2. Tạo Google Form cho Game 1 (README mục 7), dán link Form + link Sheet vào Cài đặt, bấm "Kiểm tra đọc phiếu", lấy 1–2 điện thoại quét thử; xong xoá câu trả lời thử trong Form.
+2. Tự tạo Google Form + ảnh mã QR cho Game 1, tải ảnh QR lên Cài đặt (README mục 7); lấy 1–2 điện thoại quét thử.
 3. Thử trên máy chiếu/TV thật: bấm `F` toàn màn hình, kiểm tra màu, cỡ chữ và âm lượng.
 4. Chạy thử xong → Cài đặt → Làm lại từ đầu (xoá album thẻ, cây thông, bốc thăm).
 

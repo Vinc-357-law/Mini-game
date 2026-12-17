@@ -29,6 +29,7 @@
   box-shadow: inset 0 0 0 3px #f2e2c4; display: grid; place-items: center;
 }
 .qr-box svg { display: block; width: 100%; height: 100%; }
+.qr-box img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 8px; }
 .qr-box.empty { aspect-ratio: auto; min-height: 18vh; padding: 14px; }
 .qr-empty { display: flex; flex-direction: column; gap: 6px; text-align: center; font-family: var(--font-hand); color: #6e5440; }
 .qr-empty b { font-family: var(--font-round); font-size: 1.1rem; color: var(--berry-deep); }

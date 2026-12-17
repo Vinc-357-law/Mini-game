@@ -39,7 +39,7 @@ Bấm biểu tượng ⚙ ở góc trên bên phải. Các ô đều nhập theo
 - Từ **31 khách** trở lên, bánh trong lò hiện **số bàn** thay vì tên để màn hình đỡ rối. Lúc công bố vẫn hiện đầy đủ tên.
 - Trang phục có sẵn cho 16 nghề: Bác sĩ, Phi hành gia, Đầu bếp, Lính cứu hỏa, Họa sĩ, Ca sĩ, Cảnh sát, Giáo viên, Lập trình viên, Phi công, Nhà khoa học, Kỹ sư xây dựng, Doanh nhân, Cầu thủ bóng đá, Luật sư, Kiến trúc sư. Nghề khác dùng áo len Noel và vương miện.
 - Cạnh ô tên bé có nút chọn **Bé gái / Bé trai**: dùng cho hình bé trong Game 1.
-- **Google Form cho khách đoán nghề** (Game 1): tạo một lần, khoảng 5 phút, xem **mục 7**.
+- **Mã QR cho Game 1**: bạn tự tạo Google Form và mã QR, rồi tải ảnh QR lên Cài đặt, xem **mục 7**.
 - Mọi thay đổi **tự lưu** trong trình duyệt. Tải lại trang không mất dữ liệu.
 - **Xuất file sao lưu**: soạn sẵn ở nhà, xuất file `.json`, mang sang máy ở tiệc rồi bấm **Nhập file sao lưu**.
 
@@ -58,14 +58,14 @@ Chỉ cần dùng chuột. Có thêm vài phím tắt:
 | `1` `2` `3` | Ở màn hình chính: mở thẳng game tương ứng |
 
 ### Game 1: Con của tương lai (Bé Linh chọn nghề gì?)
-Bên trái là **mã QR** dẫn tới Google Form, bên phải là **16 ô nghề**: mỗi ô là bé mặc đồ nghề đó.
-1. Trước giờ chơi, mời khách **quét mã QR** để đoán nghề. Nếu đã dán link Google Sheet câu trả lời (mục 7), mỗi ô hiện **số người đoán** (cập nhật mỗi 8 giây), nghề được đoán nhiều nhất có 👑.
+Bên trái là **mã QR** (ảnh bạn tự tạo, tải lên trong Cài đặt) dẫn tới Google Form của bạn; bên phải là **16 ô nghề**, mỗi ô là bé mặc đồ nghề đó.
+1. Trước giờ chơi, mời khách **quét mã QR** để đoán nghề trên Google Form.
 2. Đến giờ, chủ tiệc bấm **🎁 Bé Linh chọn nghề gì?** (hoặc `Space`). **Vòng sáng vàng** chạy qua các ô, nhanh rồi chậm dần khoảng 6–7 giây, dừng ở một nghề **ngẫu nhiên**. Ô đó phát sáng.
-3. Màn hình công bố **"Mai này bé Linh sẽ là Lập trình viên 💻"**, số người đoán đúng và tên từng người.
+3. Màn hình công bố **"Mai này bé Linh sẽ là Lập trình viên 💻"**. Xem ai đoán đúng trong tab **Câu trả lời** của Google Form.
 4. Bấm **💾 Lưu thẻ kỷ niệm** để cất thẻ vào album. Bấm **↻ Quay lại** nếu muốn gacha lần nữa.
 
 Nút **Album thẻ** (dưới nút gacha) dùng để xem lại, tải từng thẻ, **tải cả bộ (.zip)** hoặc **Trình chiếu**.
-Tên trên nút lấy theo tên bé trong Cài đặt. Chưa dán link Form thì ô QR hiện hướng dẫn, gacha vẫn chơi được bình thường.
+Tên trên nút lấy theo tên bé trong Cài đặt. Chưa có ảnh QR thì ô QR hiện hướng dẫn, gacha vẫn chơi được bình thường.
 
 ### Game 2: Cùng trang trí cây thông
 Cây thông ở bên trái, bảng **Đồ trang trí** ở bên phải. Bé kéo một món từ bảng lên cây. Thả ra ngoài cây thì món đồ tự quay về bảng. Treo xong, MC chọn tên bé (tên bé đã nhận quà bị gạch đi) → hộp quà ghi tên bé rơi xuống gốc cây, bé lên nhận quà thật.
@@ -90,8 +90,6 @@ Muốn dùng nhạc riêng thay cho hộp nhạc có sẵn: đặt file nhạc v
 | Mở lên thấy mất danh sách đã nhập | Kiểm tra có đang mở bằng đúng trình duyệt lúc nhập không (Chrome và Edge lưu riêng) |
 | Muốn chơi lại từ đầu | Cài đặt → Làm lại từ đầu |
 | Đổi sang máy khác | Cài đặt → Xuất file sao lưu → sang máy mới bấm Nhập file. Thẻ ước mơ không nằm trong file sao lưu, hãy tải album .zip trước |
-| Game 1 báo "Chưa đọc được Sheet" | Sheet câu trả lời chưa chia sẻ **"Bất kỳ ai có đường liên kết – Người xem"**, hoặc laptop mất mạng (mục 7, bước 6) |
-| Số phiếu ít hơn số người đã gửi Form | Câu trả lời ghi khác tên nghề trong Cài đặt. Bấm "Chép danh sách nghề cho Form" rồi dán lại vào Form để hai bên giống hệt nhau |
 
 ## 6. Dành cho người sửa code
 
@@ -114,7 +112,7 @@ js/
   settings.js       Màn hình Cài đặt
   home.js           Trang chính (tự co màn hình, con vật biết nói, vệt lấp lánh)
   game1.js          Game 1: mã QR, lưới nghề, vòng sáng gacha, công bố, album
-  form.js           Mã QR từ link Google Form + đọc số phiếu từ Google Sheet (JSONP)
+  form.js           Ảnh mã QR tải lên (hoặc tự vẽ QR từ link Google Form)
   game2.js          Cây thông
   game3.js          Lò nướng bánh gừng
   zip.js, ui.js     Tiện ích
@@ -125,36 +123,16 @@ assets/             font (Be Vietnam Pro, Dancing Script, Baloo 2, Mali), favico
 plan.md             Kế hoạch & nhật ký tiến độ
 ```
 
-## 7. Google Form cho khách đoán nghề (làm 1 lần, khoảng 5 phút)
+## 7. Mã QR và Google Form cho Game 1 (bạn tự tạo)
 
-Game 1 dùng **Google Form** để khách đoán bé sẽ làm nghề gì. Bạn cần một tài khoản Google. Tên nút trong Google có thể hơi khác tuỳ ngôn ngữ, tên tiếng Anh ghi trong ngoặc.
-
-**Cách nhanh (khuyên dùng, khoảng 2 phút): để Google tự tạo Form**
-1. Trong web vào **Cài đặt ⚙ → Google Form → ⚡ Chép mã tạo Form tự động** (mã đã có sẵn tên bé và danh sách nghề hiện tại).
-2. Mở **script.new** trên trình duyệt (đăng nhập Google), xoá hết chữ có sẵn, **dán** mã vào, bấm 💾 Lưu.
-3. Bấm **▶ Chạy (Run)**. Google hỏi cấp quyền: **Xem lại quyền (Review permissions)** → chọn tài khoản → màn "Google chưa xác minh ứng dụng này" (vì là mã tự viết) → **Nâng cao (Advanced)** → **Đi tới … (không an toàn)** → **Cho phép (Allow)**.
-4. Chạy xong, phía dưới mục **Nhật ký thực thi (Execution log)** hiện 2 link: dán **link Form** vào ô số 1, **link Sheet** vào ô số 2 trong Cài đặt → bấm **Kiểm tra đọc phiếu**. Xong.
-
-Google đã tự tạo Form (2 câu hỏi, đủ các nghề), tạo Google Sheet nhận câu trả lời và bật chia sẻ "Bất kỳ ai có đường liên kết – Người xem". Form và Sheet nằm trong Google Drive của bạn, sửa thêm được như bình thường.
-
-**Cách tự tạo bằng tay** (nếu không muốn chạy mã)
-
-**Tạo Form**
-1. Mở **forms.new** trên trình duyệt (tạo Google Form mới).
-2. Tiêu đề Form: `Đoán xem bé Linh sẽ làm nghề gì? 🎄` (đổi tên bé cho đúng).
-3. Câu hỏi 1 — loại **Trả lời ngắn (Short answer)**: `Tên của bạn`, bật **Bắt buộc (Required)**.
-4. Câu hỏi 2 — loại **Trắc nghiệm (Multiple choice)**: `Bạn đoán bé sẽ làm nghề gì?`, bật **Bắt buộc**.
-   - Trong web vào **Cài đặt ⚙ → Google Form → Chép danh sách nghề cho Form**.
-   - Bấm vào ô **Tùy chọn 1 (Option 1)** của câu hỏi 2, dán (Ctrl+V): Google tự tách thành 16 lựa chọn, đúng tên như trong web.
-5. Bấm **Gửi (Send)** → biểu tượng 🔗 → tick **Rút ngắn URL (Shorten URL)** → **Sao chép (Copy)**. Dán link (dạng `https://forms.gle/…`) vào ô số 1 trong Cài đặt. Màn hình Game 1 hiện mã QR ngay.
-
-**Cho máy chiếu hiện số phiếu (không bắt buộc)**
-
-6. Trong Form, mở tab **Câu trả lời (Responses)** → **Liên kết với Trang tính (Link to Sheets)** → **Tạo bảng tính mới** → **Tạo**.
-7. Trong Google Sheet vừa mở: bấm **Chia sẻ (Share)** → mục "Quyền truy cập chung" chọn **Bất kỳ ai có đường liên kết (Anyone with the link)**, vai trò **Người xem (Viewer)** → **Sao chép đường liên kết** → dán vào ô số 2 trong Cài đặt → bấm **Kiểm tra đọc phiếu**. Thấy "Đọc được ✓" là xong.
+1. **Tạo Google Form** (mở **forms.new**), ví dụ:
+   - Câu 1, loại Trả lời ngắn: `Tên của bạn`
+   - Câu 2, loại Trắc nghiệm: `Bạn đoán bé sẽ làm nghề gì?` → trong web vào **Cài đặt ⚙ → Mã QR · Game 1 → Chép danh sách nghề để dán vào Form**, rồi dán vào ô **Tùy chọn 1**: Google tự tách thành đủ các nghề, đúng tên như trong web.
+2. **Tạo mã QR** cho link Form theo cách bạn thích (Google Form: **Gửi → 🔗 → Rút ngắn URL**, rồi dùng trang tạo QR bất kỳ), lưu thành ảnh PNG/JPG.
+3. Trong web: **Cài đặt ⚙ → Mã QR · Game 1 → Chọn ảnh mã QR…** → chọn ảnh vừa lưu. Ô link (không bắt buộc) hiện thành chữ dưới mã QR cho khách gõ tay.
 
 Lưu ý:
-- Tên nghề trong Form phải **giống tên nghề trong Cài đặt** (viết hoa/thường hay có biểu tượng thì không sao). Sửa danh sách nghề trong web thì chép lại và dán lại vào Form.
-- Xem thống kê đầy đủ ngay trong Form, tab **Câu trả lời** (có biểu đồ tròn).
-- Chạy thử xong muốn xoá phiếu thử: tab **Câu trả lời** → ⋮ → **Xoá tất cả câu trả lời**, và xoá các dòng trong Sheet.
-- Ở tiệc cần **Internet**: điện thoại khách để mở Form, laptop để cập nhật số phiếu (mỗi 8 giây). Mất mạng thì gacha vẫn chơi được, chỉ không có số phiếu.
+- Ảnh QR lưu trong trình duyệt, có trong file sao lưu (Xuất / Nhập). Ảnh quá to sẽ tự thu nhỏ còn 800px, vẫn giữ nét.
+- Chưa tải ảnh mà có dán link thì web tự vẽ mã QR từ link đó.
+- Xem ai đoán đúng trong tab **Câu trả lời** của Google Form. Chạy thử xong: ⋮ → **Xoá tất cả câu trả lời**.
+- Ở tiệc điện thoại khách cần **4G/Wi-Fi** để mở Form. Laptop không cần mạng.

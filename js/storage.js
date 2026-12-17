@@ -18,8 +18,8 @@ const OLD_CAREERS = [
 export const SAMPLE = {
   babyName: 'Linh',
   babyGender: 'girl',          // bé thôi nôi là bé gái / bé trai (hình trong Game 1)
-  formUrl: '',                 // link Google Form để khách đoán nghề (tạo mã QR)
-  sheetUrl: '',                // link Google Sheet câu trả lời của Form (hiện số phiếu trên máy chiếu)
+  formUrl: '',                 // link Google Form (hiện chữ dưới mã QR; chưa có ảnh QR thì web tự vẽ QR từ link)
+  qrImage: '',                 // ảnh mã QR chủ tiệc tự tạo (data URL)
   careers: [
     'Bác sĩ | 🩺', 'Phi hành gia | 🚀', 'Đầu bếp | 🍳', 'Lính cứu hỏa | 🚒',
     'Họa sĩ | 🎨', 'Ca sĩ | 🎤', 'Cảnh sát | 👮', 'Giáo viên | 📚',
@@ -78,7 +78,7 @@ const listeners = new Set();
   let changed = false;
   if (s.careers === OLD_CAREERS) { s.careers = SAMPLE.careers; changed = true; }
   if (s.babyName === 'Na') { s.babyName = SAMPLE.babyName; changed = true; }
-  ['voteUrl', 'ownerPin', 'faceTracking'].forEach((k) => { if (k in s) { delete s[k]; changed = true; } });
+  ['voteUrl', 'ownerPin', 'faceTracking', 'sheetUrl'].forEach((k) => { if (k in s) { delete s[k]; changed = true; } });
   if (changed) { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* bỏ qua */ } }
 }
 
@@ -95,9 +95,9 @@ export function onChange(fn) { listeners.add(fn); return () => listeners.delete(
 
 export function resetTree() { update((s) => { s.tree = { items: [], lit: false }; }); }
 export function resetOven() { update((s) => { s.oven = { winners: [], absent: [] }; }); }
-// Khôi phục danh sách mẫu nhưng giữ nguyên link Google Form / Sheet
+// Khôi phục danh sách mẫu nhưng giữ nguyên link Google Form và ảnh QR
 export function resetSettingsToSample() {
-  update((s) => { s.settings = { ...SAMPLE, formUrl: s.settings.formUrl, sheetUrl: s.settings.sheetUrl }; });
+  update((s) => { s.settings = { ...SAMPLE, formUrl: s.settings.formUrl, qrImage: s.settings.qrImage }; });
 }
 export function resetPick() { update((s) => { s.pick = { career: '', at: 0 }; }); }
 

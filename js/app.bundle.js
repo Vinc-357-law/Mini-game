@@ -25,8 +25,8 @@ const OLD_CAREERS = [
 const SAMPLE = {
   babyName: 'Linh',
   babyGender: 'girl',          // bé thôi nôi là bé gái / bé trai (hình trong Game 1)
-  formUrl: '',                 // link Google Form để khách đoán nghề (tạo mã QR)
-  sheetUrl: '',                // link Google Sheet câu trả lời của Form (hiện số phiếu trên máy chiếu)
+  formUrl: '',                 // link Google Form (hiện chữ dưới mã QR; chưa có ảnh QR thì web tự vẽ QR từ link)
+  qrImage: '',                 // ảnh mã QR chủ tiệc tự tạo (data URL)
   careers: [
     'Bác sĩ | 🩺', 'Phi hành gia | 🚀', 'Đầu bếp | 🍳', 'Lính cứu hỏa | 🚒',
     'Họa sĩ | 🎨', 'Ca sĩ | 🎤', 'Cảnh sát | 👮', 'Giáo viên | 📚',
@@ -85,7 +85,7 @@ const listeners = new Set();
   let changed = false;
   if (s.careers === OLD_CAREERS) { s.careers = SAMPLE.careers; changed = true; }
   if (s.babyName === 'Na') { s.babyName = SAMPLE.babyName; changed = true; }
-  ['voteUrl', 'ownerPin', 'faceTracking'].forEach((k) => { if (k in s) { delete s[k]; changed = true; } });
+  ['voteUrl', 'ownerPin', 'faceTracking', 'sheetUrl'].forEach((k) => { if (k in s) { delete s[k]; changed = true; } });
   if (changed) { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* bỏ qua */ } }
 }
 
@@ -102,9 +102,9 @@ function onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 
 function resetTree() { update((s) => { s.tree = { items: [], lit: false }; }); }
 function resetOven() { update((s) => { s.oven = { winners: [], absent: [] }; }); }
-// Khôi phục danh sách mẫu nhưng giữ nguyên link Google Form / Sheet
+// Khôi phục danh sách mẫu nhưng giữ nguyên link Google Form và ảnh QR
 function resetSettingsToSample() {
-  update((s) => { s.settings = { ...SAMPLE, formUrl: s.settings.formUrl, sheetUrl: s.settings.sheetUrl }; });
+  update((s) => { s.settings = { ...SAMPLE, formUrl: s.settings.formUrl, qrImage: s.settings.qrImage }; });
 }
 function resetPick() { update((s) => { s.pick = { career: '', at: 0 }; }); }
 
@@ -614,30 +614,14 @@ return { init, enter, leave, refresh };
 
 // ===== js/form.js =====
 __m['form'] = (() => {
-// Game 1: Google Form cho khách đoán nghề.
-// - Vẽ mã QR từ link Google Form (thư viện qrcode-generator, MIT — assets/vendor/qrcode.js).
-// - Đọc Google Sheet câu trả lời của Form để đếm phiếu, bằng JSONP (thẻ <script>)
-//   qua đường đọc công khai của Google Sheet (gviz) → chạy được cả khi mở web bằng file://.
-//   Sheet phải chia sẻ "Bất kỳ ai có đường liên kết đều có thể xem".
+// Game 1: mã QR cho khách đoán nghề (Google Form do chủ tiệc tự tạo).
+// Ưu tiên ảnh QR chủ tiệc tải lên trong Cài đặt; chưa có ảnh mà có link thì web tự vẽ QR từ link
+// (thư viện qrcode-generator, MIT — assets/vendor/qrcode.js).
 const store = __m['storage'];
 
-let seq = 0;
-
 const formUrl = () => (store.settings().formUrl || '').trim();
-const hasForm = () => /^https?:\/\/\S+$/.test(formUrl());
-
-// Địa chỉ đọc dữ liệu của Sheet. Link http://localhost… để thử nghiệm trên máy.
-function sheetQueryUrl() {
-  const u = (store.settings().sheetUrl || '').trim();
-  const m = u.match(/\/spreadsheets\/d\/([\w-]+)/);
-  if (m) {
-    const gid = (u.match(/[#&?]gid=(\d+)/) || [])[1];
-    return `https://docs.google.com/spreadsheets/d/${m[1]}/gviz/tq${gid ? `?gid=${gid}` : ''}`;
-  }
-  if (/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(u)) return u;
-  return '';
-}
-const hasSheet = () => !!sheetQueryUrl();
+const qrImage = () => store.settings().qrImage || '';
+const hasQR = () => !!qrImage() || /^https?:\/\/\S+$/.test(formUrl());
 
 function qrSVG(text) {
   if (typeof window.qrcode !== 'function' || !text) return '';
@@ -646,66 +630,7 @@ function qrSVG(text) {
   q.make();
   return q.createSvgTag({ cellSize: 8, margin: 2, scalable: true }).replace('fill="black"', 'fill="#1f2a22"');
 }
-
-// So khớp câu trả lời với tên nghề: bỏ dấu, bỏ biểu tượng/ký tự lạ ("Bác sĩ 🩺" = "bac si")
-const clean = (s) => store.normalize(String(s ?? '')).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
-
-// Đọc phiếu: trả về { votes: [{ name, career }], total }
-function readVotes(timeout = 12000) {
-  const base = sheetQueryUrl();
-  if (!base) return Promise.reject(new Error('Chưa dán link Google Sheet câu trả lời'));
-  return new Promise((resolve, reject) => {
-    const cb = `__gvizCb${Date.now().toString(36)}${seq++}`;
-    const s = document.createElement('script');
-    let finished = false;
-    const finish = (err, data) => {
-      if (finished) return;
-      finished = true;
-      clearTimeout(timer);
-      s.remove();
-      window[cb] = () => {};                    // phản hồi đến muộn: bỏ qua
-      setTimeout(() => { delete window[cb]; }, 60000);
-      if (err) reject(err); else resolve(data);
-    };
-    const timer = setTimeout(() => finish(new Error('Chưa đọc được Sheet. Kiểm tra mạng và Sheet đã chia sẻ "Bất kỳ ai có đường liên kết".')), timeout);
-    window[cb] = (res) => {
-      if (!res || res.status === 'error') {
-        const e = res && res.errors && res.errors[0];
-        finish(new Error(`Google Sheet báo lỗi: ${(e && (e.detailed_message || e.message)) || 'không rõ'}`));
-        return;
-      }
-      try { finish(null, parse(res.table)); } catch (err) { finish(err); }
-    };
-    s.onerror = () => finish(new Error('Không kết nối được Google Sheet. Kiểm tra mạng và link.'));
-    s.src = `${base}${base.includes('?') ? '&' : '?'}tqx=responseHandler:${cb}&_=${Date.now()}`;
-    document.head.appendChild(s);
-  });
-}
-
-function parse(table) {
-  const careers = store.careers();
-  const byClean = new Map(careers.map((c) => [clean(c.name), c.name]));
-  const cols = (table && table.cols) || [];
-  const rows = ((table && table.rows) || []).map((r) => (r.c || []).map((c) => (c ? (c.v ?? c.f ?? '') : '')));
-  // Cột nghề = cột có nhiều ô trùng tên nghề nhất
-  let careerCol = -1, best = 0;
-  cols.forEach((_, i) => {
-    const n = rows.filter((r) => byClean.has(clean(r[i]))).length;
-    if (n > best) { best = n; careerCol = i; }
-  });
-  // Cột tên = cột có tiêu đề chứa "tên"/"name", không thì cột chữ đầu tiên khác cột nghề
-  let nameCol = cols.findIndex((c, i) => i !== careerCol && /(^|\s)(ten|name)(\s|$)/.test(clean(c.label)));
-  if (nameCol < 0) nameCol = cols.findIndex((c, i) => i !== careerCol && c.type === 'string');
-  const votes = [];
-  if (careerCol >= 0) {
-    rows.forEach((r) => {
-      const career = byClean.get(clean(r[careerCol]));
-      if (career) votes.push({ name: nameCol >= 0 ? String(r[nameCol] || '').trim() : '', career });
-    });
-  }
-  return { votes, total: votes.length };
-}
-return { sheetQueryUrl, qrSVG, readVotes, formUrl, hasForm, hasSheet };
+return { qrSVG, formUrl, qrImage, hasQR };
 })();
 
 // ===== js/db.js =====
@@ -782,7 +707,7 @@ const FIELDS = [
   },
 ];
 
-const TRIMMED = new Set(['formUrl', 'sheetUrl']);
+const TRIMMED = new Set(['formUrl']);
 
 let root;
 // Tự lưu sau khi ngừng gõ 350ms. Ô đang chờ lưu được ghi ngay khi chuyển sang ô khác,
@@ -837,24 +762,23 @@ function render() {
           <input type="text" id="f-babyName" class="name-input" data-key="babyName" value="${esc(s.babyName)}" maxlength="30" autocomplete="off">
         </div>
         <div class="field wide vote-field">
-          <div class="field-top"><label for="f-formUrl">Google Form · Game 1 "Bé chọn nghề gì?"</label><span class="count" id="formState"></span></div>
-          <p class="hint">Khách quét mã QR mở Google Form để đoán nghề. Cách tạo Form xem README mục 7 (khoảng 5 phút). Cần Internet ở tiệc.</p>
+          <div class="field-top"><label for="f-formUrl">Mã QR · Game 1 "Bé chọn nghề gì?"</label><span class="count" id="formState"></span></div>
+          <p class="hint">Bạn tự tạo Google Form và mã QR, rồi tải ảnh QR lên đây để hiện trên máy chiếu. Ô link (không bắt buộc) hiện thành chữ dưới mã QR cho khách gõ tay.</p>
           <div class="vote-steps">
+            <div class="qr-pick">
+              <div class="qr-preview" id="qrPreview"></div>
+              <div class="qr-pick-btns">
+                <label class="btn btn-primary btn-sm" for="qrFile">Chọn ảnh mã QR…</label>
+                <input type="file" id="qrFile" accept="image/*" hidden>
+                <button class="btn btn-danger btn-sm" id="btnQrRemove" type="button">Bỏ ảnh</button>
+              </div>
+            </div>
             <div class="vote-step grow">
-              <b>1.</b> Link Google Form (để tạo mã QR)
+              Link Form (hiện dưới mã QR)
               <input type="text" id="f-formUrl" data-key="formUrl" value="${esc(s.formUrl)}" placeholder="https://forms.gle/…" autocomplete="off" spellcheck="false">
             </div>
             <div class="vote-step">
-              <button class="btn btn-primary btn-sm" id="btnCopyFormScript" type="button">⚡ Chép mã tạo Form tự động</button>
-              <button class="btn btn-ghost btn-sm" id="btnCopyCareers" type="button">Chép danh sách nghề cho Form</button>
-            </div>
-            <div class="vote-step grow">
-              <b>2.</b> Link Google Sheet câu trả lời (để hiện số phiếu, không bắt buộc)
-              <input type="text" id="f-sheetUrl" data-key="sheetUrl" value="${esc(s.sheetUrl)}" placeholder="https://docs.google.com/spreadsheets/d/…" autocomplete="off" spellcheck="false">
-            </div>
-            <div class="vote-step">
-              <button class="btn btn-ghost btn-sm" id="btnTestSheet" type="button">Kiểm tra đọc phiếu</button>
-              <span class="vote-test" id="sheetTest"></span>
+              <button class="btn btn-ghost btn-sm" id="btnCopyCareers" type="button">Chép danh sách nghề để dán vào Form</button>
             </div>
           </div>
           <textarea id="copyBox" class="gas-code" readonly hidden spellcheck="false"></textarea>
@@ -925,7 +849,7 @@ function render() {
       photos: 'Xoá toàn bộ thẻ kỷ niệm trong album? Không thể hoàn tác.',
       tree: 'Gỡ hết đồ trang trí và quà ở cây thông, làm lại từ đầu?',
       oven: 'Xoá kết quả bốc thăm (bảng "Đã trúng") để bốc lại từ đầu?',
-      sample: 'Thay toàn bộ danh sách hiện tại bằng dữ liệu mẫu? (Giữ nguyên link Google Form / Sheet)',
+      sample: 'Thay toàn bộ danh sách hiện tại bằng dữ liệu mẫu? (Giữ nguyên link Google Form và ảnh mã QR)',
     }[kind];
     flush();
     if (!confirm(msg)) return;
@@ -956,68 +880,69 @@ function render() {
     if (ok) { box.hidden = true; toast(okMsg, 4000); }
     else toast('Không tự chép được — bôi đen toàn bộ chữ trong ô bên dưới rồi bấm Ctrl+C', 5000);
   };
-  // Mã Apps Script tự tạo Form + Sheet câu trả lời (README mục 7, cách nhanh)
-  wrap.querySelector('#btnCopyFormScript').addEventListener('click', () => {
-    flush();
-    if (!store.careers().length) { toast('Danh sách nghề đang trống', 3000); return; }
-    copyText(buildFormScript(), 'Đã chép mã ✓ — dán vào script.new rồi bấm Chạy (README mục 7)');
+  // Ảnh mã QR tự tạo: thu nhỏ còn tối đa 800px (giữ nét, không làm mờ ô vuông) rồi lưu dạng data URL
+  wrap.querySelector('#qrFile').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const url = await shrinkImage(file, 800);
+      store.update((st) => { st.settings.qrImage = url; });
+      refreshFormState();
+      toast('Đã lưu ảnh mã QR ✓', 2500);
+    } catch (err) {
+      toast(`Không đọc được ảnh: ${err.message}`, 3500);
+    }
+  });
+  wrap.querySelector('#btnQrRemove').addEventListener('click', () => {
+    store.update((st) => { st.settings.qrImage = ''; });
+    refreshFormState();
   });
   // Chép tên các nghề (mỗi dòng một nghề) để dán vào câu hỏi trắc nghiệm của Form
   wrap.querySelector('#btnCopyCareers').addEventListener('click', () => {
     flush();
     copyText(store.careers().map((c) => c.name).join('\n'), `Đã chép ${store.careers().length} nghề ✓ — dán vào ô lựa chọn đầu tiên của Form`);
   });
-  const sheetTest = wrap.querySelector('#sheetTest');
-  wrap.querySelector('#btnTestSheet').addEventListener('click', async () => {
-    flush();
-    if (!form.hasSheet()) { sheetTest.textContent = 'Dán link Google Sheet câu trả lời vào ô số 2 trước nhé'; sheetTest.className = 'vote-test bad'; return; }
-    sheetTest.textContent = 'Đang đọc…';
-    sheetTest.className = 'vote-test';
-    try {
-      const v = await form.readVotes();
-      sheetTest.textContent = `Đọc được ✓ · ${v.total} phiếu`;
-      sheetTest.className = 'vote-test good';
-    } catch (err) {
-      sheetTest.textContent = err.message;
-      sheetTest.className = 'vote-test bad';
-    }
-  });
   refreshFormState();
 }
 
-// Mã Google Apps Script: tạo Form (2 câu hỏi, đúng danh sách nghề), Sheet câu trả lời đã chia sẻ xem,
-// rồi in ra 2 link để dán vào Cài đặt. Chạy 1 lần trong script.new.
-function buildFormScript() {
-  const phrase = store.babyPhrase();
-  const careers = store.careers().map((c) => c.name);
-  const year = new Date().getFullYear();
-  const q = (s) => JSON.stringify(s);
-  return `// Tạo Google Form "Đoán nghề" cho Game 1 — mini game thôi nôi.
-// Cách dùng: dán toàn bộ vào script.new → bấm Chạy (Run) → cấp quyền → xem 2 link ở "Nhật ký thực thi".
-function taoFormDoanNghe() {
-  var BE = ${q(phrase)};
-  var NGHE = ${q(careers)};
-  var form = FormApp.create('Đoán xem ' + BE + ' sẽ làm nghề gì? 🎄');
-  form.setDescription('Mừng thôi nôi ' + BE + ' · Giáng sinh ${year} 🎁\\nBạn đoán bé sẽ chọn nghề gì nào? Kết quả sẽ công bố trên màn hình lớn!');
-  form.setConfirmationMessage('Cảm ơn bạn! Cùng chờ xem ' + BE + ' chọn nghề gì nhé 🎄✨');
-  form.setShowLinkToRespondAgain(false);
-  form.addTextItem().setTitle('Tên của bạn').setRequired(true);
-  form.addMultipleChoiceItem().setTitle('Bạn đoán bé sẽ làm nghề gì?').setChoiceValues(NGHE).setRequired(true);
-  var ss = SpreadsheetApp.create('Đoán nghề ' + BE + ' – câu trả lời');
-  form.setDestination(FormApp.DestinationType.SPREADSHEET, ss.getId());
-  DriveApp.getFileById(ss.getId()).setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-  var link = form.getPublishedUrl();
-  try { link = form.shortenFormUrl(link); } catch (e) {}
-  Logger.log('1. Link Google Form (dán vào ô số 1): ' + link);
-  Logger.log('2. Link Google Sheet (dán vào ô số 2): ' + ss.getUrl());
-  Logger.log('Sửa Form tại: ' + form.getEditUrl());
-}
-`;
+// Đọc ảnh, thu nhỏ nếu quá lớn (vẽ không làm mịn để mã QR vẫn sắc nét)
+function shrinkImage(file, max) {
+  return new Promise((resolve, reject) => {
+    if (!/^image\//.test(file.type)) { reject(new Error('file không phải ảnh')); return; }
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('lỗi đọc file'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('ảnh hỏng'));
+      img.onload = () => {
+        const k = Math.min(1, max / Math.max(img.width, img.height));
+        if (k === 1 && reader.result.length < 1.5e6) { resolve(reader.result); return; }
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * k);
+        c.height = Math.round(img.height * k);
+        const g = c.getContext('2d');
+        g.imageSmoothingEnabled = false;
+        g.fillStyle = '#fff';
+        g.fillRect(0, 0, c.width, c.height);
+        g.drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL('image/png'));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 function refreshFormState() {
-  const v = root && root.querySelector('#formState');
-  if (v) v.textContent = form.hasForm() ? (form.hasSheet() ? 'Có QR + thống kê' : 'Có mã QR') : 'Chưa dán link';
+  if (!root) return;
+  const img = form.qrImage();
+  const v = root.querySelector('#formState');
+  if (v) v.textContent = img ? 'Đã có ảnh QR' : form.hasQR() ? 'Web tự vẽ QR từ link' : 'Chưa có mã QR';
+  const pv = root.querySelector('#qrPreview');
+  if (pv) pv.innerHTML = img ? `<img src="${img}" alt="Mã QR">` : '<span>Chưa có ảnh</span>';
+  const rm = root.querySelector('#btnQrRemove');
+  if (rm) rm.hidden = !img;
 }
 
 function refreshCounts() {
@@ -2242,7 +2167,8 @@ return { makeZip };
 __m['game1'] = (() => {
 // Game 1 — "Con của tương lai": Bé Linh chọn nghề gì?
 // Khách quét mã QR (Google Form) đoán nghề. Chủ tiệc bấm 1 nút: vòng sáng chạy quanh các ô nghề,
-// chậm dần rồi dừng ở nghề tương lai của bé (ngẫu nhiên) → công bố + người đoán đúng → lưu thẻ kỷ niệm.
+// chậm dần rồi dừng ở nghề tương lai của bé (ngẫu nhiên) → công bố → lưu thẻ kỷ niệm.
+// Mã QR: ảnh chủ tiệc tự tạo, tải lên trong Cài đặt.
 const store = __m['storage'];
 const { sfx } = __m['audio'];
 const { kidSVG, frameSVG, svgToImage } = __m['art'];
@@ -2252,14 +2178,10 @@ const form = __m['form'];
 const { $, $$, el, esc, toast, download, sleep, randInt } = __m['ui'];
 
 const W = 1600, H = 1200;
-const POLL_MS = 8000;
 
 let root;
 let active = false;
 let spinning = false;
-let pollTimer = 0;
-let votes = null;          // { votes: [{ name, career }], total } đọc từ Google Sheet
-let voteError = '';
 let result = null;         // nghề vừa gacha ra { name, emoji, key }
 let saved = false;
 let frameImg = null;
@@ -2283,7 +2205,6 @@ function init(section) {
             <p class="qr-title">Quét mã đoán xem<br><b class="qr-baby"></b> sẽ làm nghề gì!</p>
             <div class="qr-box"></div>
             <p class="qr-link"></p>
-            <p class="qr-count"></p>
           </div>
           <button class="btn btn-primary btn-lg gacha-btn" data-act="gacha" data-primary>🎁 <span class="gacha-label"></span></button>
           <button class="btn btn-ghost btn-sm album-btn" data-act="album">
@@ -2301,7 +2222,6 @@ function init(section) {
             <p class="rv-kicker"></p>
             <h2 class="rv-career"></h2>
             <p class="rv-stat"></p>
-            <div class="rv-names"></div>
             <div class="rv-actions">
               <button class="btn btn-primary btn-lg" data-act="save">💾 Lưu thẻ kỷ niệm</button>
               <button class="btn btn-ghost" data-act="back">↻ Quay lại</button>
@@ -2354,13 +2274,11 @@ function enter() {
   renderMain();
   showStep('main');
   refreshCount();
-  poll();
 }
 
 function leave() {
   active = false;
   spinning = false;
-  clearTimeout(pollTimer);
   closeSlideshow();
 }
 
@@ -2409,71 +2327,39 @@ function renderMain() {
   const phrase = store.babyPhrase();
   $('.qr-baby', root).textContent = phrase;
   $('.gacha-label', root).textContent = `${cap(phrase)} chọn nghề gì?`;
-  // Mã QR tới Google Form
+  // Mã QR: ảnh chủ tiệc tải lên; chưa có ảnh mà có link thì web tự vẽ QR từ link
   const box = $('.qr-box', root);
-  const link = form.hasForm() ? form.formUrl() : '';
-  if (box.dataset.url !== link) {
-    box.dataset.url = link;
-    box.classList.toggle('empty', !link);
-    box.innerHTML = link
-      ? (form.qrSVG(link) || '<p>Không tạo được mã QR</p>')
-      : '<div class="qr-empty"><b>Chưa có link Google Form</b><span>Vào Cài đặt ⚙ → "Google Form (Game 1)" để dán link.</span></div>';
+  const img = form.qrImage();
+  const link = form.formUrl();
+  const sig = img ? `img:${img.length}:${img.slice(-40)}` : `url:${link}`;
+  if (box.dataset.sig !== sig) {
+    box.dataset.sig = sig;
+    box.classList.toggle('empty', !form.hasQR());
+    box.classList.toggle('photo', !!img);
+    box.innerHTML = img
+      ? `<img src="${img}" alt="Mã QR Google Form">`
+      : form.hasQR()
+        ? (form.qrSVG(link) || '<p>Không tạo được mã QR</p>')
+        : '<div class="qr-empty"><b>Chưa có mã QR</b><span>Vào Cài đặt ⚙ → "Mã QR · Game 1" để tải ảnh mã QR lên.</span></div>';
   }
   $('.qr-link', root).textContent = link.replace(/^https?:\/\//, '');
   // Lưới nghề: mỗi ô là bé mặc đồ nghề đó
   const list = store.careers();
   const grid = $('.job-grid', root);
-  const sig = `${list.map((c) => c.name).join('|')}#${babyGender()}`;
-  if (grid.dataset.sig !== sig) {
-    grid.dataset.sig = sig;
+  const gsig = `${list.map((c) => c.name).join('|')}#${babyGender()}`;
+  if (grid.dataset.sig !== gsig) {
+    grid.dataset.sig = gsig;
     const cols = gridCols(list.length);
     grid.style.setProperty('--cols', cols);
     grid.style.setProperty('--rows', Math.max(1, Math.ceil(list.length / cols)));
     grid.innerHTML = list.length ? list.map((c, i) => `
       <div class="job" data-i="${i}" data-name="${esc(c.name)}">
-        <span class="job-votes" hidden></span>
         <div class="job-art">${kidSVG(c.key, babyGender(), '100%', '100%', true)}</div>
         <b class="job-name"><span class="em">${esc(c.emoji)}</span> ${esc(c.name)}</b>
       </div>`).join('')
       : '<p class="placeholder">Chưa có nghề nào. Vào Cài đặt để thêm danh sách nghề.</p>';
   }
   $('[data-act="gacha"]', root).disabled = !list.length || spinning;
-  renderVotes();
-}
-
-// Số phiếu khách đoán trên từng ô + tổng
-function renderVotes() {
-  const count = $('.qr-count', root);
-  if (!form.hasSheet()) { count.textContent = ''; $$('.job-votes', root).forEach((b) => { b.hidden = true; }); return; }
-  if (!votes) { count.textContent = voteError ? `⚠️ ${voteError}` : 'Đang đọc phiếu…'; return; }
-  count.textContent = `🗳️ ${votes.total} người đã đoán${voteError ? ' · ⚠️ mất kết nối, đang thử lại' : ''}`;
-  const per = {};
-  votes.votes.forEach((v) => { per[v.career] = (per[v.career] || 0) + 1; });
-  const top = Math.max(0, ...Object.values(per));
-  $$('.job', root).forEach((t) => {
-    const n = per[t.dataset.name] || 0;
-    const b = $('.job-votes', t);
-    b.hidden = !n;
-    b.textContent = n === top && n > 0 ? `👑 ${n}` : `${n}`;
-    t.classList.toggle('lead', n > 0 && n === top);
-  });
-}
-
-async function poll() {
-  clearTimeout(pollTimer);
-  if (!active) return;
-  if (form.hasSheet()) {
-    try {
-      votes = await form.readVotes();
-      voteError = '';
-    } catch (err) {
-      voteError = err.message;
-    }
-    if (!active) return;
-    renderVotes();
-    if (!$('[data-step="reveal"]', root).hidden) renderRevealStats();
-  }
-  pollTimer = setTimeout(poll, POLL_MS);
 }
 
 // ---------------- Gacha: vòng sáng chạy quanh các ô ----------------
@@ -2543,29 +2429,9 @@ function showReveal() {
   const save = $('[data-act="save"]', root);
   save.disabled = false;
   save.textContent = '💾 Lưu thẻ kỷ niệm';
-  renderRevealStats();
+  $('.rv-stat', root).textContent = `Chúc mừng ${store.babyPhrase()}! 🎉 Ai đoán đúng thì giơ tay nào!`;
   sfx.bloom();
   setTimeout(() => { sfx.sparkle(); sparkles($('.rv-kid', root)); }, 600);
-}
-
-function renderRevealStats() {
-  const stat = $('.rv-stat', root);
-  const names = $('.rv-names', root);
-  if (!result) return;
-  if (!form.hasSheet() || !votes) {
-    stat.textContent = form.hasSheet() ? 'Đang đếm người đoán đúng…' : `Chúc mừng ${store.babyPhrase()}! 🎉`;
-    names.innerHTML = '';
-    return;
-  }
-  const right = votes.votes.filter((v) => v.career === result.name);
-  const n = right.length;
-  stat.innerHTML = n
-    ? `🎉 <b>${n}</b> / ${votes.total} người đoán đúng!`
-    : votes.total ? `Chưa ai đoán đúng, ${esc(store.babyPhrase())} thật bất ngờ! 😄` : 'Chưa có ai tham gia đoán.';
-  const MAX = 24;
-  const list = right.map((v) => v.name || 'Khách');
-  names.innerHTML = list.slice(0, MAX).map((x) => `<span class="chip">${esc(x)}</span>`).join('')
-    + (n > MAX ? `<span class="chip more">+${n - MAX} người nữa</span>` : '');
 }
 
 async function saveCard() {
@@ -3616,6 +3482,8 @@ function go(name) {
   if (name === current) return;
   const prev = current && SCREENS[current];
   if (prev?.mod?.leave) prev.mod.leave();
+  // Ô nhập ở màn cũ còn giữ con trỏ thì phím Space/1/2/3 ở màn mới bị coi là đang gõ chữ → bỏ con trỏ
+  if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
   $$('.screen').forEach((s) => s.classList.remove('active'));
 
   const scr = SCREENS[name];
