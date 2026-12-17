@@ -3416,6 +3416,12 @@ function init(section) {
             <div class="slot-layer"></div>
           </div>
           <div class="gift-pile"></div>
+          <!-- Lời chúc khi thắp đèn: 1 dòng nằm trên sàn, ngay dưới cây -->
+          <div class="greet" aria-live="polite">
+            <span class="greet-xmas">Merry Christmas</span>
+            <span class="greet-dot">·</span>
+            <span class="greet-baby">Chúc mừng thôi nôi <b class="greet-name"></b></span>
+          </div>
         </div>
 
         <div class="g2-side">
@@ -3430,11 +3436,6 @@ function init(section) {
                     <span>${esc(o.name)}</span>
                   </div>`).join('')}
               </div>
-            </div>
-            <div class="greet" aria-live="polite">
-              <span class="greet-xmas">Merry Christmas</span>
-              <span class="greet-baby">Chúc mừng thôi nôi</span>
-              <b class="greet-name"></b>
             </div>
           </div>
           <div class="g2-actions">
@@ -3531,11 +3532,14 @@ function onKey(e) {
   onSlot(e.key === '0' ? 10 : Number(e.key));
 }
 
-// Cây luôn giữ đúng tỉ lệ 600:720 và vừa khung (khung trái — cây chiếm gần hết)
+// Cây luôn giữ đúng tỉ lệ 600:720 và vừa khung (khung trái — cây chiếm gần hết).
+// Thắp đèn: cột phải rút đi, cây ra giữa; khung cây chừa dải trên cho xe tuần lộc và dải dưới cho lời chúc (padding CSS)
 function fitTree() {
   const stage = $('.g2-stage', root);
   if (!stage || !stage.clientHeight) return;
-  const h = Math.min(stage.clientHeight, (stage.clientWidth * 0.9 * 720) / 600);
+  const cs = getComputedStyle(stage);
+  const availH = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const h = Math.max(120, Math.min(availH, (stage.clientWidth * 0.9 * 720) / 600));
   treeBox.style.height = `${h}px`;
   treeBox.style.width = `${(h * 600) / 720}px`;
   root.style.setProperty('--gift', `${Math.max(38, Math.min(68, h * 0.095))}px`);
@@ -3943,9 +3947,36 @@ function toggleLight() {
 }
 
 function setLit(on, withSound) {
-  root.querySelector('.g2').classList.toggle('lit', on);
+  const g2 = root.querySelector('.g2');
+  // Ghi lại chỗ cây + quà trước khi đổi bố cục để làm hiệu ứng trượt ra giữa & phóng to
+  const before = withSound && active ? [treeBox.getBoundingClientRect(), pile.getBoundingClientRect()] : null;
+  g2.classList.toggle('lit', on);
   $('.light-label', root).textContent = on ? 'Tắt đèn cây thông' : 'Thắp sáng cây thông';
+  fitTree();
+  if (before && before[0].width) glide(before[0], before[1]);
   if (on && withSound) sfx.bloom();
+}
+
+// Cây (và đống quà) lướt từ chỗ cũ sang chỗ mới, đổi cỡ mượt trong ~1 giây
+function glide(oldTree, oldPile) {
+  const nt = treeBox.getBoundingClientRect();
+  const np = pile.getBoundingClientRect();
+  const k = oldTree.width / nt.width;
+  const anim = [
+    [treeBox, `translate(${oldTree.left - nt.left}px, ${oldTree.top - nt.top}px) scale(${k})`],
+    [pile, `translate(${oldPile.left - np.left}px, ${oldPile.top - np.top}px)`],
+  ];
+  for (const [node, from] of anim) {
+    node.style.transition = 'none';
+    node.style.transformOrigin = '0 0';
+    node.style.transform = from;
+  }
+  treeBox.offsetWidth;    // ép trình duyệt vẽ vị trí cũ trước khi chạy hiệu ứng
+  for (const [node] of anim) {
+    node.style.transition = 'transform 1.1s cubic-bezier(.45, 0, .2, 1)';
+    node.style.transform = '';
+    node.addEventListener('transitionend', () => { node.style.transition = ''; node.style.transformOrigin = ''; }, { once: true });
+  }
 }
 return { init, enter, leave, onEsc };
 })();

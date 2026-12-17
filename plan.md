@@ -31,6 +31,7 @@ Concept: **ấm cúng – vui – không ồn ào**. Tông đỏ – xanh lá Gi
 | 13 | Game 1: dùng ảnh QR tự tạo, bỏ đếm phiếu + nút tạo Form tự động | ✅ Xong |
 | 14 | Game 1: bộ bốc nghề 12 món, vòng sáng dừng ở món bé đã bốc, chấm người trúng + nhanh nhất, video | ✅ Xong |
 | 15 | Game 2: cây trang trí sẵn 15 món + vòng trống đánh số theo số bé, bấm món → bấm vòng | ✅ Xong |
+| 16 | Game 2: thắp đèn → cây ra giữa phóng to, xe tuần lộc bay trên ngọn, lời chúc 1 dòng dưới gốc | ✅ Xong |
 
 ## Nhật ký tiến độ
 
@@ -414,6 +415,20 @@ Concept: **ấm cúng – vui – không ồn ào**. Tông đỏ – xanh lá Gi
 - Treo đủ 9 → 9/9, nút Thắp sáng nhấp nháy; Hoàn tác → vòng 9 trống lại.
 - Kéo Ngôi sao thả lệch gần vòng 4 → hút vào vòng 4; thả ngoài → về bảng.
 - Thắp đèn → ẩn vòng số. Màn laptop 1366×657 vừa khung. Không có lỗi console.
+### 17/12/2026 — Giai đoạn 16: Game 2 màn thắp đèn — cây ra chính giữa ✅
+**Yêu cầu**: Treo quà xong → thắp đèn thì cây phóng to, ra chính giữa; "Merry Christmas" + mừng thôi nôi nằm dòng dưới cây; ông già Noel đi xe tuần lộc bay ngang phía trên. Duyệt: lời chúc **1 dòng**.
+**Đã làm**
+- Thắp đèn: cột bảng đồ trang trí rút khỏi bố cục, hàng tiêu đề + bộ đếm ẩn → cây có cả bề ngang, nằm chính giữa.
+- Hiệu ứng: cây và đống quà **lướt từ trái ra giữa và đổi cỡ** trong ~1,1 giây, đèn + ngôi sao sáng sau 0,8 giây. Tắt đèn thì lướt ngược về chỗ cũ.
+- Bố cục dọc: dải trên cho xe tuần lộc (bay ở 3vh, ngay trên ngôi sao, không bị cắt gạc) · cây + quà · dải dưới cho lời chúc "*Merry Christmas* · Chúc mừng thôi nôi bé …" (1 dòng, chữ Merry Christmas to hơn) nằm trên sàn gỗ.
+- Nút "Tắt đèn cây thông" nhỏ, mờ ở góc phải dưới (Space vẫn bật/tắt).
+- Quầng sáng ấm khi thắp đèn dời vào giữa màn.
+
+**Đã kiểm tra** (Edge headless, 9 bé đã treo đủ):
+- 1600×900: cây từ 591×709 ở trái → 556×667 chính giữa (tâm x = 800). Lời chúc 1 dòng dưới quà. Xe bay trên ngọn, không đè lời chúc.
+- 1366×657: cây 388×466 → 399×479 (to hơn), vừa khung.
+- Ảnh chụp giữa hiệu ứng: cây đang lướt, bảng mờ dần.
+- Tắt đèn → về đúng bố cục cũ (cùng toạ độ). Tải lại trang khi đang thắp đèn → hiện thẳng bố cục giữa. Không có lỗi console.
 ## Việc cần làm trước ngày tiệc (người dùng)
 1. Nhấp đúp `index.html` hoặc mở link online (chọn một cách và dùng cố định), nhập dữ liệu thật trong Cài đặt (tên bé, bé gái/bé trai, danh sách nghề, các bé, khách, giải thưởng) → Xuất file sao lưu.
 2. Game 1 (README mục 7): tạo Google Form (Tên + "Bé sẽ bốc món gì?" với 12 lựa chọn chép từ Cài đặt), tạo ảnh QR và tải lên; nối Form với Google Sheet, chia sẻ "Người xem", dán link và bấm Kiểm tra Sheet; chọn món bé đã bốc và video. Lấy 1–2 điện thoại gửi thử, rồi xoá câu trả lời thử.

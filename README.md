@@ -78,7 +78,7 @@ Cây đã **trang trí sẵn 15 món** và chừa **các vòng sáng đánh số
 
 - Bấm lại vào món đang cầm hoặc `Esc` để bỏ cầm. Kéo thả vẫn dùng được: thả gần vòng nào thì món tự hút vào vòng đó.
 - Treo nhầm thì bấm **Hoàn tác**: món vừa treo được gỡ, vòng số trống lại.
-- Kín hết các vòng thì nút **Thắp sáng cây thông** nhấp nháy. Bấm vào: bảng biến mất, cây sáng đèn, hiện lời chúc "Merry Christmas · Chúc mừng thôi nôi bé …" và ông già Noel đi xe tuần lộc bay ngang kéo dải băng **20.12.2026**. Đây là lúc chụp ảnh tập thể. Bấm **Tắt đèn cây thông** để quay lại.
+- Kín hết các vòng thì nút **Thắp sáng cây thông** nhấp nháy. Bấm vào: bảng biến mất, cây **lướt ra chính giữa màn hình và phóng to**, rồi đèn sáng. Ông già Noel đi xe tuần lộc bay ngang **phía trên ngôi sao**, kéo dải băng **20.12.2026**. Lời chúc **"Merry Christmas · Chúc mừng thôi nôi bé …"** hiện thành một dòng **dưới gốc cây**. Đây là lúc chụp ảnh tập thể. Nút **Tắt đèn cây thông** nằm nhỏ ở góc phải dưới; bấm vào (hoặc phím Space) để quay lại.
 ### Game 3: Lò nướng bánh gừng may mắn
 Bấm **Nướng bánh** (hoặc `Space`): lò sáng dần, bánh nhảy và đổi chỗ, "ting!", rồi người trúng hiện ra giữa màn hình.
 - **Tiếp tục**: ghi người trúng vào bảng và chuyển sang lượt tiếp theo.
