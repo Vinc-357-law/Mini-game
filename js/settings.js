@@ -347,11 +347,12 @@ function refreshFormState() {
   if (!root) return;
   const img = form.qrImage();
   const v = root.querySelector('#formState');
-  if (v) v.textContent = img ? 'Đã có ảnh QR' : form.hasQR() ? 'Web tự vẽ QR từ link' : 'Chưa có mã QR';
+  const own = form.uploadedQR();
+  if (v) v.textContent = own ? 'Đang dùng ảnh QR vừa tải lên' : 'Đang dùng ảnh QR có sẵn';
   const pv = root.querySelector('#qrPreview');
-  if (pv) pv.innerHTML = img ? `<img src="${img}" alt="Mã QR">` : '<span>Chưa có ảnh</span>';
+  if (pv) pv.innerHTML = `<img src="${img}" alt="Mã QR">`;
   const rm = root.querySelector('#btnQrRemove');
-  if (rm) rm.hidden = !img;
+  if (rm) { rm.hidden = !own; rm.textContent = 'Dùng lại ảnh có sẵn'; }
   // Danh sách chọn món bé đã bốc — theo bộ bốc nghề hiện tại
   const sel = root.querySelector('#f-babyPick');
   if (sel) {

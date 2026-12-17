@@ -206,6 +206,7 @@ function renderMain() {
     box.dataset.sig = sig;
     box.classList.toggle('empty', !form.hasQR());
     box.classList.toggle('photo', !!img);
+    box.classList.toggle('builtin', img === form.DEFAULT_QR);   // ảnh có sẵn: lề trắng rộng → phóng to cho mã to hơn
     box.innerHTML = img
       ? `<img src="${img}" alt="Mã QR Google Form">`
       : form.hasQR()

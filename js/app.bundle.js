@@ -686,7 +686,11 @@ const store = __m['storage'];
 let seq = 0;
 
 const formUrl = () => (store.settings().formUrl || '').trim();
-const qrImage = () => store.settings().qrImage || '';
+// Ảnh QR chủ tiệc tự tạo, để sẵn trong dự án (dẫn tới Google Form qua q.me-qr.com).
+// Tải ảnh khác lên trong Cài đặt thì dùng ảnh đó.
+const DEFAULT_QR = 'assets/img/qr-form.png';
+const uploadedQR = () => store.settings().qrImage || '';
+const qrImage = () => uploadedQR() || DEFAULT_QR;
 const hasQR = () => !!qrImage() || /^https?:\/\/\S+$/.test(formUrl());
 
 function qrSVG(text) {
@@ -822,7 +826,7 @@ function timeText(ts) {
   const now = new Date();
   return d.toDateString() === now.toDateString() ? hms : `${hms} · ${p(d.getDate())}/${p(d.getMonth() + 1)}`;
 }
-return { qrSVG, sheetQueryUrl, matchCareer, readAnswers, parseAnswers, timeText, formUrl, qrImage, hasQR, hasSheet };
+return { qrSVG, sheetQueryUrl, matchCareer, readAnswers, parseAnswers, timeText, formUrl, DEFAULT_QR, uploadedQR, qrImage, hasQR, hasSheet };
 })();
 
 // ===== js/db.js =====
@@ -1227,11 +1231,12 @@ function refreshFormState() {
   if (!root) return;
   const img = form.qrImage();
   const v = root.querySelector('#formState');
-  if (v) v.textContent = img ? 'Đã có ảnh QR' : form.hasQR() ? 'Web tự vẽ QR từ link' : 'Chưa có mã QR';
+  const own = form.uploadedQR();
+  if (v) v.textContent = own ? 'Đang dùng ảnh QR vừa tải lên' : 'Đang dùng ảnh QR có sẵn';
   const pv = root.querySelector('#qrPreview');
-  if (pv) pv.innerHTML = img ? `<img src="${img}" alt="Mã QR">` : '<span>Chưa có ảnh</span>';
+  if (pv) pv.innerHTML = `<img src="${img}" alt="Mã QR">`;
   const rm = root.querySelector('#btnQrRemove');
-  if (rm) rm.hidden = !img;
+  if (rm) { rm.hidden = !own; rm.textContent = 'Dùng lại ảnh có sẵn'; }
   // Danh sách chọn món bé đã bốc — theo bộ bốc nghề hiện tại
   const sel = root.querySelector('#f-babyPick');
   if (sel) {
@@ -2867,6 +2872,7 @@ function renderMain() {
     box.dataset.sig = sig;
     box.classList.toggle('empty', !form.hasQR());
     box.classList.toggle('photo', !!img);
+    box.classList.toggle('builtin', img === form.DEFAULT_QR);   // ảnh có sẵn: lề trắng rộng → phóng to cho mã to hơn
     box.innerHTML = img
       ? `<img src="${img}" alt="Mã QR Google Form">`
       : form.hasQR()
