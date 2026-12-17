@@ -423,6 +423,7 @@ Concept: **ấm cúng – vui – không ồn ào**. Tông đỏ – xanh lá Gi
 - Bố cục dọc: dải trên cho xe tuần lộc (bay ở 3vh, ngay trên ngôi sao, không bị cắt gạc) · cây + quà · dải dưới cho lời chúc "*Merry Christmas* · Chúc mừng thôi nôi bé …" (1 dòng, chữ Merry Christmas to hơn) nằm trên sàn gỗ.
 - Nút "Tắt đèn cây thông" nhỏ, mờ ở góc phải dưới (Space vẫn bật/tắt).
 - Quầng sáng ấm khi thắp đèn dời vào giữa màn.
+- **Bổ sung — xếp hộp quà**: trước đây quà thứ 9 bị đẩy lên hàng 2 và tên bị hộp phía trước che. Nay tối đa 12 bé → 1 hàng; đông hơn → 2 hàng, hàng sau đặt hẳn lên trên (không chồng lấp). Chỗ xếp tính theo tổng số bé nên hàng luôn cân giữa gốc cây. Đã kiểm tra: 9 bé (1600×900) và 14 bé (1366×657) — 0 tên bị che, tâm đống quà trùng tâm cây cả lúc treo lẫn lúc thắp đèn; Hoàn tác gỡ đúng hộp cuối; không lỗi console.
 
 **Đã kiểm tra** (Edge headless, 9 bé đã treo đủ):
 - 1600×900: cây từ 591×709 ở trái → 556×667 chính giữa (tâm x = 800). Lời chúc 1 dòng dưới quà. Xe bay trên ngọn, không đè lời chúc.

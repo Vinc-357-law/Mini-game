@@ -3666,13 +3666,15 @@ function makeName(it) {
   return el(`<span class="orn-name" data-id="${it.id}" style="left:${it.x}%;top:${(+it.y + 4.6).toFixed(2)}%">${esc(it.kid)}</span>`);
 }
 
-// Xếp quà thành từng hàng dưới gốc cây (hàng dưới nhiều, hàng trên ít dần)
+// Xếp quà dưới gốc cây: tối đa 12 bé → 1 hàng; đông hơn → 2 hàng, hàng sau đặt hẳn lên trên hàng trước
+// (không chồng lấp) để tên bé trên hộp nào cũng đọc được. Chỗ tính theo tổng số bé → hàng luôn cân giữa gốc cây.
 function giftSlot(i) {
-  let row = 0, cap = 8, start = 0;
-  while (i >= start + cap) { start += cap; row++; cap = Math.max(3, 8 - row); }
-  const k = i - start;
-  const dx = (k - (cap - 1) / 2) * 1.12 + (row % 2 ? 0.25 : 0);
-  return { dx, dy: row * 0.62, row };
+  const total = Math.max(layout().slots.length, treeState().items.length, i + 1);
+  const perRow = total <= 12 ? total : Math.ceil(total / 2);
+  const row = Math.floor(i / perRow);
+  const cap = row === 0 ? perRow : total - perRow;
+  const dx = (i % perRow - (cap - 1) / 2) * 1.12;
+  return { dx, dy: row * 1.04, row };
 }
 
 function makeGift(it, i, animate) {
