@@ -108,6 +108,51 @@ const HATS = {
     <circle cx="150" cy="88" r="9" fill="#f2c46d" stroke="${O}" stroke-width="3"/>
     <path d="M242 144 H262 L268 180 H236 Z" fill="#f2c46d" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>`,
 
+  // Lập trình viên: mũ lưỡi trai xanh có "</>"
+  coder: `
+    <path d="M60 176 Q58 92 150 86 Q242 92 240 176 Z" fill="#2f7d5b" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M150 88 V170" stroke="#256b4d" stroke-width="5"/>
+    <path d="M228 166 Q288 162 296 184 Q270 196 224 186 Z" fill="#256b4d" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
+    <rect x="56" y="166" width="188" height="20" rx="8" fill="#256b4d" stroke="${O}" stroke-width="4.5"/>
+    <circle cx="150" cy="88" r="9" fill="#f2c46d" stroke="${O}" stroke-width="3.5"/>
+    <path d="M118 128 l-16 14 l16 14 M182 128 l16 14 l-16 14 M160 122 l-20 40" stroke="#fdf3df" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+
+  // Phi công: mũ phi công có huy hiệu cánh vàng
+  pilot: `
+    <path d="M50 150 Q50 94 150 90 Q250 94 250 150 Z" fill="#26375f" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M80 112 Q150 92 220 112" stroke="#3a5088" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <rect x="46" y="144" width="208" height="26" rx="8" fill="#141c30" stroke="${O}" stroke-width="5"/>
+    <path d="M54 157 H246" stroke="#f2c46d" stroke-width="3"/>
+    <path d="M68 168 Q150 208 232 168 Q150 188 68 168 Z" fill="#0d1220" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M150 116 L102 106 L140 124 M150 116 L198 106 L160 124" stroke="#f2c46d" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="150" cy="120" r="12" fill="#f2c46d" stroke="${O}" stroke-width="3"/>`,
+
+  // Nhà khoa học: kính bảo hộ đẩy lên trán
+  scientist: `
+    <path d="M34 180 Q150 148 266 180" stroke="${O}" stroke-width="20" fill="none" stroke-linecap="round"/>
+    <path d="M34 180 Q150 148 266 180" stroke="#3f4a5e" stroke-width="12" fill="none" stroke-linecap="round"/>
+    <circle cx="110" cy="164" r="31" fill="#9fd7ff" stroke="${O}" stroke-width="6"/>
+    <circle cx="190" cy="164" r="31" fill="#9fd7ff" stroke="${O}" stroke-width="6"/>
+    <rect x="138" y="156" width="24" height="13" rx="5" fill="#3f4a5e" stroke="${O}" stroke-width="3"/>
+    <path d="M94 150 Q102 140 114 140 M174 150 Q182 140 194 140" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" opacity=".8"/>`,
+
+  // Kỹ sư xây dựng: mũ bảo hộ vàng
+  engineer: `
+    <path d="M56 170 Q54 80 150 74 Q246 80 244 170 Z" fill="#ffc23d" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M150 78 V164" stroke="#e0a020" stroke-width="16"/>
+    <path d="M26 168 H274 Q280 184 266 190 H34 Q20 184 26 168 Z" fill="#f2b21f" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M88 98 Q76 126 80 160" stroke="#ffe08a" stroke-width="8" fill="none" stroke-linecap="round" opacity=".85"/>`,
+
+  // Doanh nhân, luật sư, kiến trúc sư: không đội mũ
+  business: '',
+  lawyer: '',
+  architect: '',
+
+  // Cầu thủ bóng đá: băng đô thể thao
+  football: `
+    <path d="M38 180 Q150 148 262 180 L260 198 Q150 168 40 198 Z" fill="#fdfdfd" stroke="${O}" stroke-width="4.5" stroke-linejoin="round"/>
+    <path d="M44 189 Q150 160 256 189" stroke="#2f7d5b" stroke-width="5" fill="none"/>`,
+
   generic: `
     <defs><linearGradient id="crownG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset="1" stop-color="#e0a940"/></linearGradient></defs>
     <path d="M40 180 L26 78 L92 126 L150 50 L208 126 L274 78 L260 180 Z" fill="url(#crownG)" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
@@ -214,6 +259,73 @@ const PROPS = {
     <path d="M102 42 Q106 26 124 24 Q120 40 102 42 Z" fill="#4caf6e" stroke="${O}" stroke-width="3" stroke-linejoin="round"/>
     <path d="M80 56 Q78 66 84 74" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/>`,
 
+  coder: `
+    <path d="M40 50 H160 Q168 50 168 58 V130 H32 V58 Q32 50 40 50 Z" fill="#3f4a5e" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
+    <rect x="42" y="60" width="116" height="62" rx="4" fill="#12301f"/>
+    <path d="M54 76 H96 M54 92 H122 M66 108 H110" stroke="#6fdc9a" stroke-width="5" stroke-linecap="round"/>
+    <path d="M106 76 H140 M132 108 H146" stroke="#ffd36b" stroke-width="5" stroke-linecap="round"/>
+    <path d="M14 130 H186 L176 148 Q172 154 164 154 H36 Q28 154 24 148 Z" fill="#c9d1dd" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
+    <rect x="84" y="136" width="32" height="6" rx="3" fill="#9aa6b8"/>
+    ${sparkle(176, 34, 0.8)}`,
+
+  pilot: `
+    <g transform="rotate(-22 100 100)">
+      <path d="M86 92 L66 36 H88 L124 92 Z M86 108 L66 164 H88 L124 108 Z" fill="#d6423a" stroke="${O}" stroke-width="4.5" stroke-linejoin="round"/>
+      <path d="M30 100 Q30 86 50 86 H150 Q178 86 188 100 Q178 114 150 114 H50 Q30 114 30 100 Z" fill="#f4f6fa" stroke="${O}" stroke-width="5"/>
+      <path d="M44 92 L30 62 H44 L64 92 Z" fill="#d6423a" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>
+      <circle cx="152" cy="96" r="6" fill="#5fb0e8"/><circle cx="132" cy="96" r="6" fill="#5fb0e8"/><circle cx="112" cy="96" r="6" fill="#5fb0e8"/>
+    </g>
+    ${sparkle(170, 40, 0.8, '#fbe7b5')}`,
+
+  scientist: `
+    <rect x="80" y="20" width="40" height="13" rx="4" fill="#c9d1dd" stroke="${O}" stroke-width="4"/>
+    <path d="M86 32 H114 V76 L160 152 Q166 168 150 170 H50 Q34 168 40 152 L86 76 Z" fill="#eaf4fb" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M62 120 H138 L155 150 Q159 160 149 161 H51 Q41 160 45 150 Z" fill="#6fdc9a"/>
+    <circle cx="96" cy="104" r="7" fill="#6fdc9a" stroke="${O}" stroke-width="2.5"/>
+    <circle cx="110" cy="84" r="5" fill="#6fdc9a" stroke="${O}" stroke-width="2.5"/>
+    <circle cx="94" cy="62" r="4" fill="#6fdc9a" stroke="${O}" stroke-width="2"/>
+    <path d="M60 140 Q66 128 74 132" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/>`,
+
+  engineer: `
+    <g transform="rotate(-40 100 100)">
+      <rect x="88" y="62" width="24" height="112" rx="10" fill="#9aa6b8" stroke="${O}" stroke-width="5"/>
+      <path d="M74 26 Q72 66 100 68 Q128 66 126 26 L112 36 V50 H88 V36 Z" fill="#9aa6b8" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M96 82 V160" stroke="#c9d1dd" stroke-width="5" stroke-linecap="round"/>
+    </g>
+    ${sparkle(160, 50, 0.7)}`,
+
+  business: `
+    <path d="M74 66 V52 Q74 42 84 42 H116 Q126 42 126 52 V66" fill="none" stroke="${O}" stroke-width="9"/>
+    <rect x="28" y="64" width="144" height="98" rx="12" fill="#8a5a33" stroke="${O}" stroke-width="5"/>
+    <path d="M28 104 H172" stroke="#6b4428" stroke-width="5"/>
+    <rect x="88" y="94" width="24" height="20" rx="3" fill="#f2c46d" stroke="${O}" stroke-width="3"/>
+    <path d="M44 80 Q60 72 80 74" stroke="#b07a4a" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+
+  football: `
+    <circle cx="100" cy="104" r="66" fill="#fdfdfd" stroke="${O}" stroke-width="5"/>
+    <path d="M100 76 L126 94 L116 124 H84 L74 94 Z" fill="${O}"/>
+    <path d="M100 76 V40 M126 94 L162 82 M116 124 L138 156 M84 124 L62 156 M74 94 L38 82" stroke="${O}" stroke-width="4"/>
+    <path d="M76 50 L100 40 L124 50 M156 120 L162 82 M48 120 L38 82" stroke="${O}" stroke-width="4" fill="none"/>
+    <path d="M60 70 Q70 56 86 52" stroke="#e6ebf2" stroke-width="7" fill="none" stroke-linecap="round"/>`,
+
+  lawyer: `
+    <rect x="62" y="156" width="76" height="16" rx="6" fill="#d9a441" stroke="${O}" stroke-width="4"/>
+    <rect x="94" y="42" width="12" height="116" fill="#d9a441" stroke="${O}" stroke-width="3.5"/>
+    <path d="M36 60 H164" stroke="${O}" stroke-width="13" stroke-linecap="round"/>
+    <path d="M36 60 H164" stroke="#f2c46d" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="100" cy="40" r="10" fill="#f2c46d" stroke="${O}" stroke-width="3.5"/>
+    <path d="M38 62 L20 110 M38 62 L56 110 M162 62 L144 110 M162 62 L180 110" stroke="${O}" stroke-width="2.5"/>
+    <path d="M12 110 H64 Q60 134 38 134 Q16 134 12 110 Z M136 110 H188 Q184 134 162 134 Q140 134 136 110 Z" fill="#f2c46d" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>`,
+
+  architect: `
+    <path d="M30 150 L150 40 V150 Z" fill="none" stroke="${O}" stroke-width="20" stroke-linejoin="round"/>
+    <path d="M30 150 L150 40 V150 Z" fill="none" stroke="#3f8fd9" stroke-width="12" stroke-linejoin="round"/>
+    <path d="M62 140 L140 68 V140 Z" fill="#cfe6fb" opacity=".55"/>
+    <path d="M100 150 V138 M120 150 V140 M140 150 V136" stroke="#fdfdfd" stroke-width="3"/>
+    <rect x="52" y="152" width="124" height="30" rx="15" fill="#3f8fd9" stroke="${O}" stroke-width="4"/>
+    <ellipse cx="176" cy="167" rx="10" ry="15" fill="#cfe6fb" stroke="${O}" stroke-width="4"/>
+    <path d="M66 162 H160" stroke="#cfe6fb" stroke-width="3"/>`,
+
   generic: giftInner('#d6423a', '#f2c46d', 2, 1),
 };
 
@@ -238,14 +350,18 @@ function shade(hex, amt) {
   return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`;
 }
 
-export const hatSVG = (key, w = 300, h = 200) => svg('0 0 300 200', w, h, HATS[key] || HATS.generic);
-export const propSVG = (key, w = 200, h = 200) => svg('0 0 200 200', w, h, PROPS[key] || PROPS.generic);
+export const hatSVG = (key, w = 300, h = 200) => svg('0 0 300 200', w, h, HATS[key] ?? HATS.generic);
+export const propSVG = (key, w = 200, h = 200) => svg('0 0 200 200', w, h, PROPS[key] ?? PROPS.generic);
 
 // =========================================================
 // NHÂN VẬT BÉ MẶC ĐỒ NGHỀ — viewBox 0 0 460 540
 // gender: 'boy' | 'girl'
 // =========================================================
 const SKIN = '#f8d6bb', HAIR = '#4a2c1a';
+// Kính tròn (vẽ sau mặt) cho luật sư, kiến trúc sư
+const GLASSES = `<g fill="none" stroke="${O}" stroke-width="5" stroke-linecap="round">
+    <circle cx="165" cy="225" r="26" fill="#cfe6fb" fill-opacity=".22"/><circle cx="235" cy="225" r="26" fill="#cfe6fb" fill-opacity=".22"/>
+    <path d="M191 221 Q200 214 209 221 M139 219 L104 212 M261 219 L296 212"/></g>`;
 
 // Áo theo nghề: [màu áo, màu tay áo, chi tiết vẽ thêm trên thân]
 const OUTFITS = {
@@ -285,6 +401,48 @@ const OUTFITS = {
     <path d="M200 334 L164 322 L172 354 Z M200 334 L236 322 L228 354 Z" fill="#fdf6e7" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>
     <path d="M200 340 V500" stroke="#1e5a40" stroke-width="5"/>
     ${[392, 428, 464].map((y) => `<circle cx="214" cy="${y}" r="6" fill="#fdf6e7"/>`).join('')}`],
+  coder: ['#2b6f7a', '#256270', `
+    <path d="M178 324 L180 378 M222 324 L220 378" stroke="#fdf3df" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="180" cy="382" r="5" fill="#fdf3df"/><circle cx="220" cy="382" r="5" fill="#fdf3df"/>
+    <path d="M186 406 Q174 406 174 418 Q174 424 166 424 Q174 424 174 430 Q174 442 186 442 M214 406 Q226 406 226 418 Q226 424 234 424 Q226 424 226 430 Q226 442 214 442" stroke="#f2c46d" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M140 458 H260 V496 Q200 504 140 496 Z" fill="#256270" stroke="${O}" stroke-width="4"/>`],
+  pilot: ['#f4f6fa', '#e6ebf2', `
+    <path d="M172 322 L200 352 L228 322 Z" fill="#dfe6f3" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M200 352 L190 366 L200 452 L210 366 Z" fill="#26375f" stroke="${O}" stroke-width="3" stroke-linejoin="round"/>
+    <rect x="132" y="332" width="34" height="11" rx="4" fill="#26375f" stroke="${O}" stroke-width="3"/>
+    <rect x="234" y="332" width="34" height="11" rx="4" fill="#26375f" stroke="${O}" stroke-width="3"/>
+    <path d="M136 338 H162 M238 338 H264" stroke="#f2c46d" stroke-width="3"/>
+    <path d="M234 404 L252 398 L270 404" stroke="#f2c46d" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`],
+  scientist: ['#f7f9fc', '#e6ebf2', `
+    <path d="M172 322 L200 380 L228 322 Z" fill="#6fdc9a" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M160 324 L200 410 M240 324 L200 410" stroke="${O}" stroke-width="5" stroke-linecap="round"/>
+    <path d="M246 396 V424 M258 392 V424 M270 398 V424" stroke-width="5" stroke-linecap="round" stroke="#3f8fd9"/>
+    <rect x="236" y="414" width="44" height="40" rx="6" fill="#fff" stroke="${O}" stroke-width="4"/>`],
+  engineer: ['#f28c28', '#4a78a8', `
+    <path d="M172 322 L200 346 L228 322 Z" fill="#4a78a8" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M200 346 V500" stroke="${O}" stroke-width="4"/>
+    <path d="M104 424 H296 M106 462 H294" stroke="#fff3c4" stroke-width="11"/>
+    <path d="M150 330 V500 M250 330 V500" stroke="#fff3c4" stroke-width="8"/>`],
+  business: ['#2b3a5c', '#24324f', `
+    <path d="M168 322 L200 400 L232 322 Z" fill="#fdfdfd" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M200 344 L190 358 L200 422 L210 358 Z" fill="#d6423a" stroke="${O}" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M160 324 L196 412 M240 324 L204 412" stroke="#1c2740" stroke-width="8" stroke-linecap="round"/>
+    <path d="M240 398 H270 L264 412 H246 Z" fill="#f2c46d"/>
+    <circle cx="200" cy="442" r="5" fill="#f2c46d"/><circle cx="200" cy="470" r="5" fill="#f2c46d"/>`],
+  football: ['#d6423a', '#c43a33', `
+    <path d="M178 322 L200 346 L222 322" stroke="#fdfdfd" stroke-width="8" fill="none" stroke-linejoin="round"/>
+    <path d="M174 406 L186 396 V454" stroke="#fdfdfd" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <ellipse cx="216" cy="425" rx="14" ry="27" fill="none" stroke="#fdfdfd" stroke-width="9"/>
+    <path d="M104 486 H296" stroke="#fdfdfd" stroke-width="7"/>`],
+  lawyer: ['#2f2a3a', '#262230', `
+    <path d="M176 322 L200 342 L224 322" fill="#fdfdfd" stroke="${O}" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M190 342 L186 388 L199 388 L199 346 Z M210 342 L214 388 L201 388 L201 346 Z" fill="#fdfdfd" stroke="${O}" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M150 332 Q140 420 150 500 M250 332 Q260 420 250 500" stroke="#46405a" stroke-width="6" fill="none"/>`, GLASSES],
+  architect: ['#e9a23b', '#d6912e', `
+    <path d="M168 326 Q200 346 232 326" stroke="#fdf3df" stroke-width="11" fill="none" stroke-linecap="round"/>
+    <path d="M246 414 L252 370 L258 414 Z" fill="#ffd36b" stroke="${O}" stroke-width="3" stroke-linejoin="round"/>
+    <rect x="234" y="408" width="44" height="40" rx="6" fill="#d6912e" stroke="${O}" stroke-width="4"/>
+    <path d="M132 470 H192" stroke="#fdf3df" stroke-width="5" stroke-dasharray="6 6"/>`, GLASSES],
   generic: ['#c8473f', '#b63c35', `
     <path d="M104 420 H296" stroke="#fdf6e7" stroke-width="20"/>
     <path d="M104 420 l12 -8 l12 8 l12 -8 l12 8 l12 -8 l12 8 l12 -8 l12 8 l12 -8 l12 8 l12 -8 l12 8 l12 -8 l12 8 l12 -8 l12 8" stroke="#2f7d5b" stroke-width="5" fill="none" stroke-linejoin="round"/>
@@ -293,7 +451,7 @@ const OUTFITS = {
 };
 
 function kidBody(key, gender, cute = false) {
-  const [coat, sleeve, detail] = OUTFITS[key] || OUTFITS.generic;
+  const [coat, sleeve, detail, extra = ''] = OUTFITS[key] || OUTFITS.generic;
   const girl = gender === 'girl';
   const hairBack = girl ? `
     <path d="M102 210 Q84 300 116 336 L136 312 Q114 270 118 214 Z" fill="${HAIR}" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>
@@ -321,7 +479,8 @@ function kidBody(key, gender, cute = false) {
     <circle cx="200" cy="222" r="100" fill="${SKIN}" stroke="${O}" stroke-width="5"/>
     <path d="${fringe}" fill="${HAIR}" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>
     ${pigtails}
-    ${cute ? cuteFace(girl) : CLASSIC_FACE}`;
+    ${cute ? cuteFace(girl) : CLASSIC_FACE}
+    ${extra}`;
 }
 
 const CLASSIC_FACE = `
@@ -344,8 +503,8 @@ function cuteFace(girl) {
 }
 
 export function kidSVG(key, gender = 'boy', w = '100%', h = '100%', cute = false) {
-  const hat = HATS[key] || HATS.generic;
-  const prop = PROPS[key] || PROPS.generic;
+  const hat = HATS[key] ?? HATS.generic;      // '' = nghề không đội mũ
+  const prop = PROPS[key] ?? PROPS.generic;
   return svg('0 0 460 540', w, h, `<g transform="translate(0 40)">
     ${kidBody(key, gender, cute)}
     <svg x="75" y="-8" width="250" height="167" viewBox="0 0 300 200">${hat}</svg>

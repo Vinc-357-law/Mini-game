@@ -1,73 +1,70 @@
-// Game 1 — "Con của tương lai": Thẻ ước mơ (không cần webcam)
-// Bé chọn nghề → MC gõ tên, chọn bé trai/bé gái → lật thẻ có hình bé mặc đồ nghề đó.
+// Game 1 — "Con của tương lai": Bé Linh chọn nghề gì?
+// Khách quét mã QR (Google Form) đoán nghề. Chủ tiệc bấm 1 nút: vòng sáng chạy quanh các ô nghề,
+// chậm dần rồi dừng ở nghề tương lai của bé (ngẫu nhiên) → công bố + người đoán đúng → lưu thẻ kỷ niệm.
 import * as store from './storage.js';
 import { sfx } from './audio.js';
-import { careerCardSVG, kidSVG, frameSVG, svgToImage } from './art.js';
+import { kidSVG, frameSVG, svgToImage } from './art.js';
 import { addPhoto, allPhotos, deletePhoto, countPhotos } from './db.js';
 import { makeZip } from './zip.js';
-import { $, $$, el, esc, toast, download, sleep } from './ui.js';
-import * as guess from './guess.js';
+import * as form from './form.js';
+import { $, $$, el, esc, toast, download, sleep, randInt } from './ui.js';
 
 const W = 1600, H = 1200;
+const POLL_MS = 8000;
 
 let root;
-let career = null;         // { name, emoji, key, slug }
-let kidName = '';
-let gender = 'boy';
-let genderTouched = false; // MC tự bấm Bé trai/Bé gái trong lần mở hộp tên này
-let renaming = false;      // hộp tên đang mở để sửa tên của thẻ đã lật
+let active = false;
+let spinning = false;
+let pollTimer = 0;
+let votes = null;          // { votes: [{ name, career }], total } đọc từ Google Sheet
+let voteError = '';
+let result = null;         // nghề vừa gacha ra { name, emoji, key }
+let saved = false;
 let frameImg = null;
-let renderSeq = 0;         // tăng mỗi lần lật thẻ mới → lần lật cũ đang chạy dở tự dừng
-let saving = false;
-let lastBlob = null, lastUrl = null;
 let albumUrls = [];
 let photos = [];
 // slideshow
 let ssIdx = 0, ssTimer = 0, ssPaused = false, ssFront = 0;
+
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const babyGender = () => (store.settings().babyGender === 'boy' ? 'boy' : 'girl');
 
 export function init(section) {
   root = section;
   root.innerHTML = '';
   root.appendChild(el(`
     <div class="g1">
-      <div class="g1-step" data-step="pick">
-        <div class="g1-head">
-          <div>
-            <h2 class="screen-title">Con của tương lai</h2>
-            <p class="screen-sub">Bé thích làm nghề gì nào? Chọn một thẻ nhé!</p>
+      <div class="g1-step g1-main" data-step="main">
+        <aside class="g1-side">
+          <h2 class="screen-title">Con của tương lai</h2>
+          <div class="qr-card">
+            <p class="qr-title">Quét mã đoán xem<br><b class="qr-baby"></b> sẽ làm nghề gì!</p>
+            <div class="qr-box"></div>
+            <p class="qr-link"></p>
+            <p class="qr-count"></p>
           </div>
-          <div class="g1-actions">
-            <button class="btn btn-ghost" data-act="album">
-              <svg viewBox="0 0 24 24" class="ico"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 8l1.5 3 3.3.5-2.4 2.3.6 3.2-3-1.6-3 1.6.6-3.2-2.4-2.3 3.3-.5z"/></svg>
-              Album thẻ · <b class="album-count">0</b>
-            </button>
-            <button class="btn btn-primary" data-act="guess">🔮 Đoán bé bốc gì</button>
-          </div>
-        </div>
-        <div class="career-grid"></div>
+          <button class="btn btn-primary btn-lg gacha-btn" data-act="gacha" data-primary>🎁 <span class="gacha-label"></span></button>
+          <button class="btn btn-ghost btn-sm album-btn" data-act="album">
+            <svg viewBox="0 0 24 24" class="ico"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 8l1.5 3 3.3.5-2.4 2.3.6 3.2-3-1.6-3 1.6.6-3.2-2.4-2.3 3.3-.5z"/></svg>
+            Album thẻ · <b class="album-count">0</b>
+          </button>
+        </aside>
+        <div class="job-grid"></div>
       </div>
 
-      <div class="g1-step" data-step="card" hidden>
-        <div class="stage"><div class="frame-box flip-box">
-          <div class="flip">
-            <div class="flip-face flip-back">
-              <div class="back-inner">
-                <svg viewBox="0 0 100 100" class="back-star"><path d="M50 6l12.9 26.2 28.9 4.2-20.9 20.4 4.9 28.8L50 72 24.2 85.6l4.9-28.8L8.2 36.4l28.9-4.2z"/></svg>
-                <p class="back-title">Thẻ ước mơ</p>
-                <p class="back-sub">Mai này con sẽ là…</p>
-              </div>
+      <div class="g1-step g1-reveal" data-step="reveal" hidden>
+        <div class="rv-wrap">
+          <div class="rv-kid"></div>
+          <div class="rv-info">
+            <p class="rv-kicker"></p>
+            <h2 class="rv-career"></h2>
+            <p class="rv-stat"></p>
+            <div class="rv-names"></div>
+            <div class="rv-actions">
+              <button class="btn btn-primary btn-lg" data-act="save">💾 Lưu thẻ kỷ niệm</button>
+              <button class="btn btn-ghost" data-act="back">↻ Quay lại</button>
             </div>
-            <div class="flip-face flip-front"><img class="card-img" alt="Thẻ ước mơ"></div>
           </div>
-        </div></div>
-        <div class="g1-bar">
-          <button class="btn btn-ghost" data-act="back-pick">
-            <svg viewBox="0 0 24 24" class="ico"><path d="M15 5l-7 7 7 7"/></svg> Đổi nghề
-          </button>
-          <button class="g1-who" data-act="rename" title="Đổi tên bé"></button>
-          <button class="btn btn-primary btn-lg" data-act="keep" data-primary disabled>
-            <svg viewBox="0 0 24 24" class="ico"><path d="M5 12l5 5 9-10"/></svg> Lưu thẻ
-          </button>
         </div>
       </div>
 
@@ -78,8 +75,8 @@ export function init(section) {
             <p class="screen-sub album-sub"></p>
           </div>
           <div class="g1-actions">
-            <button class="btn btn-ghost" data-act="back-pick">
-              <svg viewBox="0 0 24 24" class="ico"><path d="M15 5l-7 7 7 7"/></svg> Làm thẻ tiếp
+            <button class="btn btn-ghost" data-act="back">
+              <svg viewBox="0 0 24 24" class="ico"><path d="M15 5l-7 7 7 7"/></svg> Quay lại
             </button>
             <button class="btn btn-ghost" data-act="zip">
               <svg viewBox="0 0 24 24" class="ico"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg> Tải cả bộ
@@ -90,23 +87,6 @@ export function init(section) {
           </div>
         </div>
         <div class="album-grid"></div>
-      </div>
-
-      <div class="modal" data-modal="name" hidden>
-        <div class="modal-card">
-          <h3>Bé tên là gì nhỉ?</h3>
-          <p class="modal-sub">MC gõ tên bé hoặc chọn bên dưới. Có thể bỏ qua.</p>
-          <div class="gender-row">
-            <button class="chip gender-chip" data-gender="boy">👦 Bé trai</button>
-            <button class="chip gender-chip" data-gender="girl">👧 Bé gái</button>
-          </div>
-          <input class="text-input name-field" maxlength="24" placeholder="Tên bé…" autocomplete="off">
-          <div class="chips name-chips" style="margin-top:16px"></div>
-          <div class="modal-actions">
-            <button class="btn btn-ghost" data-act="name-skip">Bỏ qua</button>
-            <button class="btn btn-primary" data-act="name-ok" data-primary>Lật thẻ</button>
-          </div>
-        </div>
       </div>
 
       <div class="slideshow" hidden>
@@ -121,214 +101,248 @@ export function init(section) {
       </div>
     </div>`));
 
-  guess.mount($('.g1', root), { showStep, sparkles, makeBabyCard });
   root.addEventListener('click', onClick);
-  const nameField = $('.name-field', root);
-  nameField.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); confirmName(nameField.value); }
-  });
-  window.addEventListener('resize', fitStages);
-
   svgToImage(frameSVG()).then((img) => { frameImg = img; });
 }
 
 export function enter() {
-  renderCareers();
-  showStep('pick');
+  active = true;
+  root.querySelector('.g1-main').classList.remove('spinning');
+  $$('.job', root).forEach((t) => t.classList.remove('lit', 'win'));
+  renderMain();
+  showStep('main');
   refreshCount();
+  poll();
 }
 
 export function leave() {
-  guess.leave();
-  resetFlip();
+  active = false;
+  spinning = false;
+  clearTimeout(pollTimer);
   closeSlideshow();
-  closeName();
 }
 
 export function onEsc() {
   if (!$('.slideshow', root).hidden) { closeSlideshow(); return true; }
-  if (guess.onEsc()) return true;
-  if (!$('[data-modal="name"]', root).hidden) {
-    // Đang sửa tên → Esc chỉ đóng hộp, giữ tên cũ. Lần đầu → Esc = bỏ qua tên.
-    if (renaming) closeName(); else confirmName('');
-    return true;
-  }
-  return false;
+  if (spinning) return true;                         // đang quay thì không thoát ngang
+  if (!$('[data-step="main"]', root).hidden) return false;
+  backToMain();
+  return true;
 }
 
 // ---------------------------------------------------------
 function onClick(e) {
-  const card = e.target.closest('.career-card');
-  if (card) { pickCareer(Number(card.dataset.idx)); return; }
-  const g = e.target.closest('.gender-chip');
-  if (g) { setGender(g.dataset.gender); genderTouched = true; return; }
-  const chip = e.target.closest('.name-chips .chip');
-  if (chip) { confirmName(chip.dataset.name); return; }
   const btn = e.target.closest('[data-act]');
-  if (!btn) return;
-  const act = btn.dataset.act;
-  const actions = {
+  if (!btn || btn.disabled) return;
+  ({
+    gacha,
     album: openAlbum,
-    guess: () => guess.open(),
-    'back-pick': () => { resetFlip(); showStep('pick'); refreshCount(); },
-    rename: () => openName(true),
-    keep,
+    back: backToMain,
+    save: saveCard,
     zip: downloadAll,
     slideshow: openSlideshow,
-    'name-skip': () => (renaming ? closeName() : confirmName('')),
-    'name-ok': () => confirmName($('.name-field', root).value),
     'ss-prev': () => ssGo(ssIdx - 1),
     'ss-next': () => ssGo(ssIdx + 1),
     'ss-pause': toggleSsPause,
     'ss-close': closeSlideshow,
     'dl-one': () => downloadOne(Number(btn.dataset.id)),
     'del-one': () => removeOne(Number(btn.dataset.id)),
-  };
-  actions[act]?.();
+  })[btn.dataset.act]?.();
 }
 
 function showStep(name) {
   $$('.g1-step', root).forEach((s) => { s.hidden = s.dataset.step !== name; });
-  requestAnimationFrame(fitStages);
 }
 
-// Giữ khung 4:3 vừa khít vùng hiển thị
-function fitStages() {
-  $$('.stage', root).forEach((stage) => {
-    const box = $('.frame-box', stage);
-    const sw = stage.clientWidth, sh = stage.clientHeight;
-    if (!sw || !sh) return;
-    let w = sw, h = (sw * 3) / 4;
-    if (h > sh) { h = sh; w = (sh * 4) / 3; }
-    box.style.width = `${w}px`;
-    box.style.height = `${h}px`;
+function backToMain() {
+  $$('.job', root).forEach((t) => t.classList.remove('lit', 'win'));
+  showStep('main');
+  refreshCount();
+}
+
+// ---------------- Màn chính: QR + lưới nghề ----------------
+const gridCols = (n) => (n <= 4 ? n : n <= 6 ? 3 : n <= 16 ? 4 : n <= 25 ? 5 : 6);
+
+function renderMain() {
+  const phrase = store.babyPhrase();
+  $('.qr-baby', root).textContent = phrase;
+  $('.gacha-label', root).textContent = `${cap(phrase)} chọn nghề gì?`;
+  // Mã QR tới Google Form
+  const box = $('.qr-box', root);
+  const link = form.hasForm() ? form.formUrl() : '';
+  if (box.dataset.url !== link) {
+    box.dataset.url = link;
+    box.classList.toggle('empty', !link);
+    box.innerHTML = link
+      ? (form.qrSVG(link) || '<p>Không tạo được mã QR</p>')
+      : '<div class="qr-empty"><b>Chưa có link Google Form</b><span>Vào Cài đặt ⚙ → "Google Form (Game 1)" để dán link.</span></div>';
+  }
+  $('.qr-link', root).textContent = link.replace(/^https?:\/\//, '');
+  // Lưới nghề: mỗi ô là bé mặc đồ nghề đó
+  const list = store.careers();
+  const grid = $('.job-grid', root);
+  const sig = `${list.map((c) => c.name).join('|')}#${babyGender()}`;
+  if (grid.dataset.sig !== sig) {
+    grid.dataset.sig = sig;
+    const cols = gridCols(list.length);
+    grid.style.setProperty('--cols', cols);
+    grid.style.setProperty('--rows', Math.max(1, Math.ceil(list.length / cols)));
+    grid.innerHTML = list.length ? list.map((c, i) => `
+      <div class="job" data-i="${i}" data-name="${esc(c.name)}">
+        <span class="job-votes" hidden></span>
+        <div class="job-art">${kidSVG(c.key, babyGender(), '100%', '100%', true)}</div>
+        <b class="job-name"><span class="em">${esc(c.emoji)}</span> ${esc(c.name)}</b>
+      </div>`).join('')
+      : '<p class="placeholder">Chưa có nghề nào. Vào Cài đặt để thêm danh sách nghề.</p>';
+  }
+  $('[data-act="gacha"]', root).disabled = !list.length || spinning;
+  renderVotes();
+}
+
+// Số phiếu khách đoán trên từng ô + tổng
+function renderVotes() {
+  const count = $('.qr-count', root);
+  if (!form.hasSheet()) { count.textContent = ''; $$('.job-votes', root).forEach((b) => { b.hidden = true; }); return; }
+  if (!votes) { count.textContent = voteError ? `⚠️ ${voteError}` : 'Đang đọc phiếu…'; return; }
+  count.textContent = `🗳️ ${votes.total} người đã đoán${voteError ? ' · ⚠️ mất kết nối, đang thử lại' : ''}`;
+  const per = {};
+  votes.votes.forEach((v) => { per[v.career] = (per[v.career] || 0) + 1; });
+  const top = Math.max(0, ...Object.values(per));
+  $$('.job', root).forEach((t) => {
+    const n = per[t.dataset.name] || 0;
+    const b = $('.job-votes', t);
+    b.hidden = !n;
+    b.textContent = n === top && n > 0 ? `👑 ${n}` : `${n}`;
+    t.classList.toggle('lead', n > 0 && n === top);
   });
 }
 
-// ---------------- Chọn nghề ----------------
-function renderCareers() {
-  const list = store.careers();
-  const grid = $('.career-grid', root);
-  grid.style.setProperty('--cols', list.length <= 6 ? 3 : 4);
-  grid.innerHTML = list.length ? list.map((c, i) => `
-    <button class="career-card" data-idx="${i}">
-      <div class="art">${careerCardSVG(c.key, i)}</div>
-      <div class="label">${esc(c.name)} <span class="emoji">${esc(c.emoji)}</span></div>
-    </button>`).join('')
-    : '<p class="placeholder">Chưa có nghề nào. Vào Cài đặt để thêm danh sách nghề.</p>';
-}
-
-// Từ màn công bố "Bé bốc đồ": tạo thẻ ước mơ cho chính bé thôi nôi với nghề bé vừa bốc
-function makeBabyCard(careerName) {
-  const c = store.careers().find((x) => x.name === careerName);
-  if (!c) { showStep('pick'); return; }
-  career = c;
-  kidName = store.babyName();
-  setGender(store.settings().babyGender === 'boy' ? 'boy' : 'girl');
-  updateWho();
-  showStep('card');
-  reveal();
-}
-
-function pickCareer(idx) {
-  career = store.careers()[idx];
-  if (!career) return;
-  sfx.pick();
-  kidName = '';
-  resetFlip();
-  updateWho();
-  showStep('card');
-  openName(false);
-}
-
-// ---------------- Tên bé ----------------
-function setGender(g) {
-  gender = g === 'girl' ? 'girl' : 'boy';
-  $$('.gender-chip', root).forEach((c) => c.classList.toggle('selected', c.dataset.gender === gender));
-}
-function openName(isRename) {
-  renaming = !!isRename;
-  genderTouched = false;
-  const modal = $('[data-modal="name"]', root);
-  const field = $('.name-field', root);
-  field.value = renaming ? kidName : '';
-  setGender(gender);
-  $('[data-act="name-skip"]', root).textContent = renaming ? 'Huỷ' : 'Bỏ qua';
-  $('.name-chips', root).innerHTML = store.kidInfo()
-    .map((k) => `<button class="chip" data-name="${esc(k.name)}">${esc(k.name)}</button>`).join('');
-  modal.hidden = false;
-  setTimeout(() => field.focus(), 60);
-}
-function closeName() {
-  const m = root && $('[data-modal="name"]', root);
-  if (!m) return;
-  $('.name-field', root).blur();   // để phím Space hoạt động ngay sau khi đóng
-  m.hidden = true;
-  renaming = false;
-}
-function confirmName(name) {
-  let n = (name || '').trim();
-  // Tên có trong danh sách → dùng đúng cách viết trong danh sách ("bin" → "Bin")
-  // và tự chọn hình bé trai/bé gái, trừ khi MC vừa tự bấm chọn.
-  const known = n && store.kidInfo().find((k) => store.normalize(k.name) === store.normalize(n));
-  if (known) {
-    n = known.name;
-    if (known.gender && !genderTouched) setGender(known.gender);
+async function poll() {
+  clearTimeout(pollTimer);
+  if (!active) return;
+  if (form.hasSheet()) {
+    try {
+      votes = await form.readVotes();
+      voteError = '';
+    } catch (err) {
+      voteError = err.message;
+    }
+    if (!active) return;
+    renderVotes();
+    if (!$('[data-step="reveal"]', root).hidden) renderRevealStats();
   }
-  kidName = n;
-  closeName();
-  updateWho();
-  reveal();
-}
-function updateWho() {
-  const who = $('.g1-who', root);
-  who.innerHTML = `<span>${kidName ? esc(kidName) : 'Chưa có tên'}</span> · ${esc(career?.name || '')} ${esc(career?.emoji || '')}
-    <svg viewBox="0 0 24 24" class="ico"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>`;
+  pollTimer = setTimeout(poll, POLL_MS);
 }
 
-// ---------------- Lật thẻ ----------------
-// Úp thẻ lại ngay (không chạy hiệu ứng lật ngược) và huỷ lần lật đang chạy dở
-function resetFlip() {
-  if (!root) return;
-  renderSeq++;
-  const flip = $('.flip', root);
-  flip.style.transition = 'none';
-  flip.classList.remove('flipped');
-  void flip.offsetWidth;
-  flip.style.transition = '';
-  $('.card-img', root).removeAttribute('src');
-  $('[data-act="keep"]', root).disabled = true;
-  lastBlob = null;
+// ---------------- Gacha: vòng sáng chạy quanh các ô ----------------
+// Thứ tự chạy hình chữ chi: hàng 1 trái→phải, hàng 2 phải→trái…
+function snakeOrder(n, cols) {
+  const order = [];
+  for (let r = 0; r * cols < n; r++) {
+    const row = [];
+    for (let c = 0; c < cols && r * cols + c < n; c++) row.push(r * cols + c);
+    order.push(...(r % 2 ? row.reverse() : row));
+  }
+  return order;
 }
 
-async function reveal() {
-  if (!career) return;
-  resetFlip();
-  const seq = renderSeq;
-  let blob;
-  try {
-    blob = await renderCard();
-  } catch (err) {
-    console.error(err);
-    if (seq === renderSeq) toast('Chưa vẽ được thẻ. Bấm vào tên bé ở dưới để thử lại nhé', 3500);
+async function gacha() {
+  if (spinning) return;
+  const list = store.careers();
+  const tiles = $$('.job', root);
+  if (!tiles.length) return;
+  spinning = true;
+  const btn = $('[data-act="gacha"]', root);
+  btn.disabled = true;
+  tiles.forEach((t) => t.classList.remove('lit', 'win'));
+  root.querySelector('.g1-main').classList.add('spinning');
+
+  const n = tiles.length;
+  const order = snakeOrder(n, gridCols(n));
+  const target = randInt(n);                     // nghề tương lai: ngẫu nhiên (crypto)
+  let pos = randInt(n);
+  const rounds = Math.max(3, Math.ceil(40 / n));
+  const steps = rounds * n + ((order.indexOf(target) - pos + n) % n);
+  let prev = null;
+  for (let i = 1; i <= steps; i++) {
+    pos = (pos + 1) % n;
+    const tile = tiles[order[pos]];
+    if (prev) prev.classList.remove('lit');
+    tile.classList.add('lit');
+    prev = tile;
+    sfx.blip();
+    const t = i / steps;
+    await sleep(38 + 420 * t * t * t);         // nhanh rồi chậm dần (~6–7 giây)
+    if (!active) { spinning = false; return; }
+  }
+  const win = tiles[target];
+  win.classList.remove('lit');
+  win.classList.add('win');
+  sfx.ting();
+  sparkles(win);
+  result = list[target];
+  saved = false;
+  store.update((s) => { s.pick = { career: result.name, at: Date.now() }; });
+  await sleep(1600);
+  root.querySelector('.g1-main').classList.remove('spinning');
+  spinning = false;
+  btn.disabled = false;
+  if (!active) return;
+  showReveal();
+}
+
+// ---------------- Công bố ----------------
+function showReveal() {
+  showStep('reveal');
+  const c = result;
+  $('.rv-kid', root).innerHTML = kidSVG(c.key, babyGender(), '100%', '100%', true);
+  $('.rv-kicker', root).textContent = `Mai này ${store.babyPhrase()} sẽ là`;
+  $('.rv-career', root).textContent = `${c.name}${c.emoji ? ` ${c.emoji}` : ''}`;
+  const save = $('[data-act="save"]', root);
+  save.disabled = false;
+  save.textContent = '💾 Lưu thẻ kỷ niệm';
+  renderRevealStats();
+  sfx.bloom();
+  setTimeout(() => { sfx.sparkle(); sparkles($('.rv-kid', root)); }, 600);
+}
+
+function renderRevealStats() {
+  const stat = $('.rv-stat', root);
+  const names = $('.rv-names', root);
+  if (!result) return;
+  if (!form.hasSheet() || !votes) {
+    stat.textContent = form.hasSheet() ? 'Đang đếm người đoán đúng…' : `Chúc mừng ${store.babyPhrase()}! 🎉`;
+    names.innerHTML = '';
     return;
   }
-  if (seq !== renderSeq) return;      // MC đã đổi tên/nghề trong lúc vẽ
-  if (lastUrl) URL.revokeObjectURL(lastUrl);
-  lastUrl = URL.createObjectURL(blob);
-  const img = $('.card-img', root);
-  img.src = lastUrl;
-  await img.decode().catch(() => {});
-  await sleep(450);
-  if (seq !== renderSeq) return;
-  sfx.bloom();
-  $('.flip', root).classList.add('flipped');
-  await sleep(900);
-  if (seq !== renderSeq) return;
-  sfx.sparkle();
-  sparkles($('.flip-box', root));
-  lastBlob = blob;                    // chỉ cho lưu khi thẻ đã lật xong
-  $('[data-act="keep"]', root).disabled = false;
+  const right = votes.votes.filter((v) => v.career === result.name);
+  const n = right.length;
+  stat.innerHTML = n
+    ? `🎉 <b>${n}</b> / ${votes.total} người đoán đúng!`
+    : votes.total ? `Chưa ai đoán đúng, ${esc(store.babyPhrase())} thật bất ngờ! 😄` : 'Chưa có ai tham gia đoán.';
+  const MAX = 24;
+  const list = right.map((v) => v.name || 'Khách');
+  names.innerHTML = list.slice(0, MAX).map((x) => `<span class="chip">${esc(x)}</span>`).join('')
+    + (n > MAX ? `<span class="chip more">+${n - MAX} người nữa</span>` : '');
+}
+
+async function saveCard() {
+  if (!result || saved) return;
+  const btn = $('[data-act="save"]', root);
+  btn.disabled = true;
+  try {
+    const blob = await renderCard({ career: result, gender: babyGender(), name: store.babyName() });
+    await addPhoto({ blob, name: store.babyName(), career: result.name, emoji: result.emoji || '', ts: Date.now() });
+    saved = true;
+    btn.textContent = '✓ Đã lưu vào album';
+    sfx.sparkle();
+    toast('Đã lưu thẻ vào album ✨');
+    refreshCount();
+  } catch (err) {
+    console.error(err);
+    btn.disabled = false;
+    toast('Chưa lưu được thẻ, thử bấm lần nữa nhé', 3500);
+  }
 }
 
 function sparkles(box) {
@@ -348,7 +362,7 @@ function sparkles(box) {
   }
 }
 
-// ---------------- Vẽ thẻ 1600×1200 ----------------
+// ---------------- Vẽ thẻ kỷ niệm 1600×1200 ----------------
 function fitFont(c, text, weight, family, size, maxW, min) {
   c.font = `${weight} ${size}px ${family}`;
   while (c.measureText(text).width > maxW && size > min) {
@@ -358,12 +372,11 @@ function fitFont(c, text, weight, family, size, maxW, min) {
   return size;
 }
 
-async function renderCard() {
-  const name = kidName || 'bé yêu';
+async function renderCard({ career, gender, name }) {
   const job = `là ${career.name}${career.emoji ? ' ' + career.emoji : ''}`;
   const footer = `Thôi nôi ${store.babyPhrase()} · Giáng sinh ${new Date().getFullYear()}`;
   const [kid] = await Promise.all([
-    svgToImage(kidSVG(career.key, gender, 460, 540)),
+    svgToImage(kidSVG(career.key, gender, 460, 540, true)),
     // Nạp đủ nét chữ tiếng Việt (ư, ơ, ố…) cho đúng các chữ sắp vẽ, tránh canvas vẽ bằng font dự phòng
     document.fonts.load('700 100px "Dancing Script"', name + job).catch(() => {}),
     document.fonts.load('600 40px "Be Vietnam Pro"', `MAI NÀY ${footer}`).catch(() => {}),
@@ -442,30 +455,6 @@ async function renderCard() {
   return new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.92));
 }
 
-async function keep() {
-  if (!lastBlob || saving) return;    // chặn bấm 2 lần liền → lưu trùng
-  saving = true;
-  const btn = $('[data-act="keep"]', root);
-  btn.disabled = true;
-  const blob = lastBlob;
-  lastBlob = null;
-  try {
-    await addPhoto({ blob, name: kidName, career: career?.name || '', emoji: career?.emoji || '', ts: Date.now() });
-    sfx.sparkle();
-    toast('Đã lưu thẻ vào album ✨');
-    resetFlip();
-    showStep('pick');
-    refreshCount();
-  } catch (err) {
-    console.error(err);
-    lastBlob = blob;
-    btn.disabled = false;
-    toast('Chưa lưu được thẻ, thử bấm Lưu thẻ lần nữa nhé', 3500);
-  } finally {
-    saving = false;
-  }
-}
-
 async function refreshCount() {
   try { $('.album-count', root).textContent = await countPhotos(); } catch { /* IndexedDB lỗi */ }
 }
@@ -484,7 +473,7 @@ async function loadPhotos() {
 async function openAlbum() {
   showStep('album');
   await loadPhotos();
-  $('.album-sub', root).textContent = photos.length ? `${photos.length} thẻ ước mơ` : 'Chưa có thẻ nào, làm thẻ đầu tiên nhé!';
+  $('.album-sub', root).textContent = photos.length ? `${photos.length} thẻ kỷ niệm` : 'Chưa có thẻ nào. Gacha nghề cho bé rồi bấm "Lưu thẻ kỷ niệm" nhé!';
   $('[data-act="slideshow"]', root).disabled = !photos.length;
   $('[data-act="zip"]', root).disabled = !photos.length;
   $('.album-grid', root).innerHTML = photos.map((p, i) => `

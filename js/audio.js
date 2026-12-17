@@ -92,6 +92,11 @@ export const sfx = {
     ['C5', 'E5', 'G5', 'C6', 'E6', 'G6', 'C7'].forEach((n, i) =>
       tone(sfxGain, freqOf(n), t + i * 0.13, { dur: 2.4, vol: 0.13 }));
   },
+  blip() {
+    // tiếng "tách" rất nhỏ khi vòng sáng chạy qua mỗi ô (Game 1)
+    if (!ensure()) return;
+    tone(sfxGain, 1568, ctx.currentTime, { dur: 0.16, vol: 0.05, partials: BOX });
+  },
   jingle() {
     // chuông xe tuần lộc "leng keng" nhỏ, vui tai
     if (!ensure()) return;

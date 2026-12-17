@@ -17,14 +17,21 @@ const SAMPLE_GUESTS = [
   'Anh Tuấn | Bàn 7', 'Chị Ngọc | Bàn 7', 'Chú Phát | Bàn 8', 'Cô Vy | Bàn 8',
 ];
 
+const OLD_CAREERS = [
+  'Bác sĩ | 🩺', 'Phi hành gia | 🚀', 'Đầu bếp | 🍳', 'Lính cứu hỏa | 🚒',
+  'Họa sĩ | 🎨', 'Ca sĩ | 🎤', 'Cảnh sát | 👮', 'Giáo viên | 📚',
+].join('\n');
+
 const SAMPLE = {
-  babyName: 'Na',
-  babyGender: 'girl',          // bé thôi nôi là bé gái / bé trai (hình trên thẻ ước mơ của bé)
-  voteUrl: '',                 // link ứng dụng web Google Apps Script (bình chọn QR, Game 1)
-  ownerPin: '',                // mã PIN chủ tiệc (tự tạo lần đầu)
+  babyName: 'Linh',
+  babyGender: 'girl',          // bé thôi nôi là bé gái / bé trai (hình trong Game 1)
+  formUrl: '',                 // link Google Form để khách đoán nghề (tạo mã QR)
+  sheetUrl: '',                // link Google Sheet câu trả lời của Form (hiện số phiếu trên máy chiếu)
   careers: [
     'Bác sĩ | 🩺', 'Phi hành gia | 🚀', 'Đầu bếp | 🍳', 'Lính cứu hỏa | 🚒',
     'Họa sĩ | 🎨', 'Ca sĩ | 🎤', 'Cảnh sát | 👮', 'Giáo viên | 📚',
+    'Lập trình viên | 💻', 'Phi công | ✈️', 'Nhà khoa học | 🔬', 'Kỹ sư xây dựng | 👷',
+    'Doanh nhân | 💼', 'Cầu thủ bóng đá | ⚽', 'Luật sư | ⚖️', 'Kiến trúc sư | 📐',
   ].join('\n'),
   kids: [
     'Bin | trai', 'Bống | gái', 'Cà Rốt | trai', 'Su Su | gái', 'Mít | trai', 'Gạo | gái',
@@ -45,10 +52,9 @@ function freshState() {
     musicOn: false,
     tree: { items: [], lit: false },
     oven: { winners: [], absent: [] },
-    pick: { career: '', at: 0 },          // nghề bé thôi nôi bốc được (Game 1 · Đoán bé bốc gì)
+    pick: { career: '', at: 0 },          // nghề gacha ra cho bé thôi nôi (Game 1)
   };
 }
-const newPin = () => String(1000 + Math.floor(Math.random() * 9000));
 
 function load() {
   try {
@@ -72,10 +78,15 @@ function load() {
 
 let state = load();
 const listeners = new Set();
-// Mã PIN chủ tiệc tạo một lần rồi giữ nguyên (phải khớp với mã đã dán vào Google)
-if (!state.settings.ownerPin) {
-  state.settings.ownerPin = newPin();
-  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* bỏ qua */ }
+// Máy còn giữ dữ liệu mẫu cũ (8 nghề, bé Na) → chuyển sang mẫu mới (16 nghề, bé Linh).
+// Danh sách người dùng đã tự sửa thì giữ nguyên.
+{
+  const s = state.settings;
+  let changed = false;
+  if (s.careers === OLD_CAREERS) { s.careers = SAMPLE.careers; changed = true; }
+  if (s.babyName === 'Na') { s.babyName = SAMPLE.babyName; changed = true; }
+  ['voteUrl', 'ownerPin', 'faceTracking'].forEach((k) => { if (k in s) { delete s[k]; changed = true; } });
+  if (changed) { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* bỏ qua */ } }
 }
 
 const getState = () => state;
@@ -91,9 +102,9 @@ function onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 
 function resetTree() { update((s) => { s.tree = { items: [], lit: false }; }); }
 function resetOven() { update((s) => { s.oven = { winners: [], absent: [] }; }); }
-// Khôi phục danh sách mẫu nhưng giữ nguyên phần kết nối Google (link + PIN)
+// Khôi phục danh sách mẫu nhưng giữ nguyên link Google Form / Sheet
 function resetSettingsToSample() {
-  update((s) => { s.settings = { ...SAMPLE, voteUrl: s.settings.voteUrl, ownerPin: s.settings.ownerPin }; });
+  update((s) => { s.settings = { ...SAMPLE, formUrl: s.settings.formUrl, sheetUrl: s.settings.sheetUrl }; });
 }
 function resetPick() { update((s) => { s.pick = { career: '', at: 0 }; }); }
 
@@ -111,7 +122,6 @@ function importJSON(text) {
     oven: { ...base.oven, ...(data.oven || {}) },
     pick: { ...base.pick, ...(data.pick || {}) },
   };
-  if (!state.settings.ownerPin) state.settings.ownerPin = newPin();
   save();
 }
 
@@ -127,9 +137,18 @@ function slug(str) {
   return normalize(str).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'anh';
 }
 
+// Thứ tự quan trọng: cụm cụ thể đứng trước ("kỹ sư phần mềm" là lập trình viên, không phải kỹ sư xây dựng)
 const CAREER_KEYS = [
+  ['lap trinh', 'coder'], ['phan mem', 'coder'], ['cong nghe thong tin', 'coder'], ['coder', 'coder'], ['developer', 'coder'],
+  ['phi cong', 'pilot'], ['tiep vien', 'pilot'],
+  ['khoa hoc', 'scientist'], ['nghien cuu', 'scientist'],
+  ['kien truc', 'architect'],
+  ['ky su', 'engineer'], ['xay dung', 'engineer'],
+  ['doanh nhan', 'business'], ['kinh doanh', 'business'], ['giam doc', 'business'], ['ngan hang', 'business'],
+  ['cau thu', 'football'], ['bong da', 'football'], ['van dong vien', 'football'], ['the thao', 'football'],
+  ['luat su', 'lawyer'], ['tham phan', 'lawyer'],
   ['bac si', 'doctor'], ['y ta', 'doctor'], ['nha si', 'doctor'],
-  ['phi hanh gia', 'astronaut'], ['phi cong', 'astronaut'],
+  ['phi hanh gia', 'astronaut'],
   ['dau bep', 'chef'], ['tho lam banh', 'chef'],
   ['cuu hoa', 'firefighter'],
   ['hoa si', 'painter'],
@@ -304,6 +323,11 @@ const sfx = {
     const t = ctx.currentTime;
     ['C5', 'E5', 'G5', 'C6', 'E6', 'G6', 'C7'].forEach((n, i) =>
       tone(sfxGain, freqOf(n), t + i * 0.13, { dur: 2.4, vol: 0.13 }));
+  },
+  blip() {
+    // tiếng "tách" rất nhỏ khi vòng sáng chạy qua mỗi ô (Game 1)
+    if (!ensure()) return;
+    tone(sfxGain, 1568, ctx.currentTime, { dur: 0.16, vol: 0.05, partials: BOX });
   },
   jingle() {
     // chuông xe tuần lộc "leng keng" nhỏ, vui tai
@@ -588,49 +612,33 @@ function trail(e) {
 return { init, enter, leave, refresh };
 })();
 
-// ===== js/vote.js =====
-__m['vote'] = (() => {
-// Kết nối Google Apps Script (bình chọn bằng mã QR · Game 1).
-// Gọi bằng JSONP (thẻ <script>) nên chạy được cả khi mở web bằng file://.
+// ===== js/form.js =====
+__m['form'] = (() => {
+// Game 1: Google Form cho khách đoán nghề.
+// - Vẽ mã QR từ link Google Form (thư viện qrcode-generator, MIT — assets/vendor/qrcode.js).
+// - Đọc Google Sheet câu trả lời của Form để đếm phiếu, bằng JSONP (thẻ <script>)
+//   qua đường đọc công khai của Google Sheet (gviz) → chạy được cả khi mở web bằng file://.
+//   Sheet phải chia sẻ "Bất kỳ ai có đường liên kết đều có thể xem".
 const store = __m['storage'];
 
 let seq = 0;
 
-const url = () => (store.settings().voteUrl || '').trim();
-const configured = () => /^https?:\/\/\S+$/.test(url());
+const formUrl = () => (store.settings().formUrl || '').trim();
+const hasForm = () => /^https?:\/\/\S+$/.test(formUrl());
 
-// Gọi API: state | setup | lock | result | reset. Trả về trạng thái mới nhất từ Google Sheet.
-function call(api, params = {}, timeout = 12000) {
-  if (!configured()) return Promise.reject(new Error('Chưa dán link Google Apps Script trong Cài đặt'));
-  return new Promise((resolve, reject) => {
-    const cb = `__gsCb${Date.now().toString(36)}${seq++}`;
-    const s = document.createElement('script');
-    const q = new URLSearchParams({ api, pin: store.settings().ownerPin || '', ...params, callback: cb, _: String(Date.now()) });
-    let finished = false;
-    const finish = (err, data) => {
-      if (finished) return;
-      finished = true;
-      clearTimeout(timer);
-      s.remove();
-      window[cb] = () => {};                          // phản hồi đến muộn: bỏ qua
-      setTimeout(() => { delete window[cb]; }, 60000);
-      if (err) reject(err); else resolve(data);
-    };
-    const timer = setTimeout(() => finish(new Error('Google phản hồi chậm quá, đang thử lại…')), timeout);
-    window[cb] = (data) => (data && data.ok ? finish(null, data) : finish(new Error((data && data.error) || 'Google báo lỗi')));
-    s.onerror = () => finish(new Error('Không kết nối được Google. Kiểm tra mạng và link trong Cài đặt.'));
-    s.src = `${url()}${url().includes('?') ? '&' : '?'}${q}`;
-    document.head.appendChild(s);
-  });
+// Địa chỉ đọc dữ liệu của Sheet. Link http://localhost… để thử nghiệm trên máy.
+function sheetQueryUrl() {
+  const u = (store.settings().sheetUrl || '').trim();
+  const m = u.match(/\/spreadsheets\/d\/([\w-]+)/);
+  if (m) {
+    const gid = (u.match(/[#&?]gid=(\d+)/) || [])[1];
+    return `https://docs.google.com/spreadsheets/d/${m[1]}/gviz/tq${gid ? `?gid=${gid}` : ''}`;
+  }
+  if (/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(u)) return u;
+  return '';
 }
+const hasSheet = () => !!sheetQueryUrl();
 
-// Gửi danh sách nghề + tên bé để trang bình chọn của khách hiện đúng
-function setup() {
-  const careers = store.careers().map((c) => ({ name: c.name, emoji: c.emoji }));
-  return call('setup', { careers: JSON.stringify(careers), baby: store.babyPhrase() });
-}
-
-// Mã QR dạng SVG (thư viện qrcode-generator, MIT — assets/vendor/qrcode.js)
 function qrSVG(text) {
   if (typeof window.qrcode !== 'function' || !text) return '';
   const q = window.qrcode(0, 'M');
@@ -638,7 +646,66 @@ function qrSVG(text) {
   q.make();
   return q.createSvgTag({ cellSize: 8, margin: 2, scalable: true }).replace('fill="black"', 'fill="#1f2a22"');
 }
-return { call, setup, qrSVG, url, configured };
+
+// So khớp câu trả lời với tên nghề: bỏ dấu, bỏ biểu tượng/ký tự lạ ("Bác sĩ 🩺" = "bac si")
+const clean = (s) => store.normalize(String(s ?? '')).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+
+// Đọc phiếu: trả về { votes: [{ name, career }], total }
+function readVotes(timeout = 12000) {
+  const base = sheetQueryUrl();
+  if (!base) return Promise.reject(new Error('Chưa dán link Google Sheet câu trả lời'));
+  return new Promise((resolve, reject) => {
+    const cb = `__gvizCb${Date.now().toString(36)}${seq++}`;
+    const s = document.createElement('script');
+    let finished = false;
+    const finish = (err, data) => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      s.remove();
+      window[cb] = () => {};                    // phản hồi đến muộn: bỏ qua
+      setTimeout(() => { delete window[cb]; }, 60000);
+      if (err) reject(err); else resolve(data);
+    };
+    const timer = setTimeout(() => finish(new Error('Chưa đọc được Sheet. Kiểm tra mạng và Sheet đã chia sẻ "Bất kỳ ai có đường liên kết".')), timeout);
+    window[cb] = (res) => {
+      if (!res || res.status === 'error') {
+        const e = res && res.errors && res.errors[0];
+        finish(new Error(`Google Sheet báo lỗi: ${(e && (e.detailed_message || e.message)) || 'không rõ'}`));
+        return;
+      }
+      try { finish(null, parse(res.table)); } catch (err) { finish(err); }
+    };
+    s.onerror = () => finish(new Error('Không kết nối được Google Sheet. Kiểm tra mạng và link.'));
+    s.src = `${base}${base.includes('?') ? '&' : '?'}tqx=responseHandler:${cb}&_=${Date.now()}`;
+    document.head.appendChild(s);
+  });
+}
+
+function parse(table) {
+  const careers = store.careers();
+  const byClean = new Map(careers.map((c) => [clean(c.name), c.name]));
+  const cols = (table && table.cols) || [];
+  const rows = ((table && table.rows) || []).map((r) => (r.c || []).map((c) => (c ? (c.v ?? c.f ?? '') : '')));
+  // Cột nghề = cột có nhiều ô trùng tên nghề nhất
+  let careerCol = -1, best = 0;
+  cols.forEach((_, i) => {
+    const n = rows.filter((r) => byClean.has(clean(r[i]))).length;
+    if (n > best) { best = n; careerCol = i; }
+  });
+  // Cột tên = cột có tiêu đề chứa "tên"/"name", không thì cột chữ đầu tiên khác cột nghề
+  let nameCol = cols.findIndex((c, i) => i !== careerCol && /(^|\s)(ten|name)(\s|$)/.test(clean(c.label)));
+  if (nameCol < 0) nameCol = cols.findIndex((c, i) => i !== careerCol && c.type === 'string');
+  const votes = [];
+  if (careerCol >= 0) {
+    rows.forEach((r) => {
+      const career = byClean.get(clean(r[careerCol]));
+      if (career) votes.push({ name: nameCol >= 0 ? String(r[nameCol] || '').trim() : '', career });
+    });
+  }
+  return { votes, total: votes.length };
+}
+return { sheetQueryUrl, qrSVG, readVotes, formUrl, hasForm, hasSheet };
 })();
 
 // ===== js/db.js =====
@@ -681,31 +748,23 @@ const countPhotos = () => tx('readonly', (s) => s.count());
 return { addPhoto, allPhotos, deletePhoto, clearPhotos, countPhotos };
 })();
 
-// ===== js/gas-code.js =====
-__m['gas-code'] = (() => {
-// TỰ ĐỘNG TẠO từ tools/google-apps-script/Code.gs bởi tools/build.mjs — đừng sửa trực tiếp.
-const GAS_CODE = "/**\n * =====================================================================\n *  Mini game Thôi nôi · Giáng sinh — \"Đoán xem bé bốc gì?\"\n *  Mã chạy trên Google Apps Script, gắn với Google Sheet của bạn.\n * =====================================================================\n *  - Khách quét mã QR → mở trang bình chọn (chính trang này) → nhập tên, chọn nghề.\n *    Mỗi điện thoại 1 phiếu (đổi ý được tới khi khoá), lưu ở trang tính \"Phiếu\".\n *    Trang tính \"Thống kê\" tự cập nhật sau mỗi phiếu.\n *  - Web trên laptop (màn hình lớn) đọc số liệu, khoá bình chọn, công bố nghề bé bốc\n *    qua địa chỉ  .../exec?api=...  (phải đúng mã PIN chủ tiệc bên dưới).\n *\n *  Cách cài: xem README của web, mục \"Bình chọn bằng mã QR\".\n *  Sửa mã xong phải triển khai lại: Triển khai → Quản lý các lần triển khai → ✎ → Phiên bản: Phiên bản mới.\n */\nconst OWNER_PIN = '__OWNER_PIN__';   // web tự điền khi bạn bấm \"Chép mã cho Google\" trong Cài đặt\n\nconst VOTES = 'Phiếu';\nconst STATS = 'Thống kê';\nconst props = () => PropertiesService.getScriptProperties();\n\n// ---------------------------------------------------------------------\n// Cổng vào: không có ?api → trang bình chọn cho khách; có ?api → API cho màn hình lớn\n// ---------------------------------------------------------------------\nfunction doGet(e) {\n  const p = (e && e.parameter) || {};\n  if (p.api) return api_(p);\n  return HtmlService.createHtmlOutput(VOTE_PAGE)\n    .setTitle('Đoán xem bé bốc gì?')\n    .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1');\n}\n\n// API trả về JSONP (callback) để web chạy được cả khi mở bằng file://\nfunction api_(p) {\n  let out;\n  try {\n    if (String(p.pin || '') !== String(OWNER_PIN)) throw new Error('Sai mã PIN chủ tiệc');\n    const a = String(p.api);\n    if (a === 'setup') setup_(p);\n    else if (a === 'lock') setLocked_(p.value !== '0');\n    else if (a === 'result') setResult_(String(p.career || ''));\n    else if (a === 'reset') resetVotes_();\n    else if (a !== 'state') throw new Error('Lệnh không hợp lệ: ' + a);\n    out = state_(true);\n    out.ok = true;\n  } catch (err) {\n    out = { ok: false, error: String((err && err.message) || err) };\n  }\n  const json = JSON.stringify(out);\n  const cb = String(p.callback || '').replace(/[^\\w$.]/g, '');\n  if (cb) {\n    return ContentService.createTextOutput(cb + '(' + json + ');').setMimeType(ContentService.MimeType.JAVASCRIPT);\n  }\n  return ContentService.createTextOutput(json).setMimeType(ContentService.MimeType.JSON);\n}\n\n// ---------------------------------------------------------------------\n// Cấu hình (danh sách nghề, tên bé, khoá, kết quả) lưu trong Thuộc tính tập lệnh\n// ---------------------------------------------------------------------\nfunction getCareers_() {\n  try { return JSON.parse(props().getProperty('careers') || '[]'); } catch (e) { return []; }\n}\n\nfunction setup_(p) {\n  let list;\n  try { list = JSON.parse(p.careers || '[]'); } catch (e) { throw new Error('Danh sách nghề không hợp lệ'); }\n  list = list.filter(function (c) { return c && c.name; }).slice(0, 40).map(function (c) {\n    return { name: String(c.name).trim().slice(0, 40), emoji: String(c.emoji || '').slice(0, 8) };\n  });\n  const pr = props();\n  if (list.length) pr.setProperty('careers', JSON.stringify(list));\n  if (p.baby) pr.setProperty('baby', String(p.baby).slice(0, 60));\n  sheets_();\n  writeStats_();\n}\n\nfunction setLocked_(on) {\n  props().setProperty('locked', on ? '1' : '0');\n  writeStats_();\n}\n\nfunction setResult_(career) {\n  const pr = props();\n  if (career) {\n    if (!getCareers_().some(function (c) { return c.name === career; })) throw new Error('Nghề không có trong danh sách: ' + career);\n    pr.setProperty('result', career);\n    pr.setProperty('locked', '1');\n  } else {\n    pr.deleteProperty('result');\n  }\n  writeStats_();\n}\n\nfunction resetVotes_() {\n  const lock = LockService.getScriptLock();\n  lock.waitLock(15000);\n  try {\n    const sh = sheets_().votes;\n    const n = sh.getLastRow();\n    if (n > 1) sh.getRange(2, 1, n - 1, 4).clearContent();\n    const pr = props();\n    pr.setProperty('locked', '0');\n    pr.deleteProperty('result');\n    writeStats_();\n  } finally {\n    lock.releaseLock();\n  }\n}\n\n// ---------------------------------------------------------------------\n// Trang tính\n// ---------------------------------------------------------------------\nfunction sheets_() {\n  const ss = SpreadsheetApp.getActiveSpreadsheet();\n  let votes = ss.getSheetByName(VOTES);\n  if (!votes) {\n    votes = ss.insertSheet(VOTES);\n    votes.getRange(1, 1, 1, 4).setValues([['Thời gian', 'Tên khách', 'Đoán bé bốc', 'Mã điện thoại']]);\n    votes.setFrozenRows(1);\n  }\n  let stats = ss.getSheetByName(STATS);\n  if (!stats) stats = ss.insertSheet(STATS);\n  return { votes: votes, stats: stats };\n}\n\nfunction readVotes_() {\n  const sh = sheets_().votes;\n  const n = sh.getLastRow();\n  if (n < 2) return [];\n  return sh.getRange(2, 1, n - 1, 4).getValues()\n    .filter(function (r) { return r[1] !== '' && r[2] !== ''; })\n    .map(function (r) {\n      const at = r[0] instanceof Date ? r[0].getTime() : (new Date(r[0]).getTime() || 0);\n      return { at: at, name: String(r[1]).replace(/^'/, ''), career: String(r[2]), device: String(r[3]) };\n    });\n}\n\nfunction state_(full) {\n  const pr = props();\n  const careers = getCareers_();\n  const votes = readVotes_();\n  const result = pr.getProperty('result') || '';\n  const counts = {};\n  careers.forEach(function (c) { counts[c.name] = 0; });\n  votes.forEach(function (v) { counts[v.career] = (counts[v.career] || 0) + 1; });\n  const s = {\n    baby: pr.getProperty('baby') || '',\n    careers: careers,\n    locked: pr.getProperty('locked') === '1',\n    result: result,\n    total: votes.length,\n    counts: counts,\n  };\n  if (full) {\n    s.recent = votes.slice().sort(function (a, b) { return b.at - a.at; }).slice(0, 8)\n      .map(function (v) { return { name: v.name, career: v.career, at: v.at }; });\n    s.correct = result\n      ? votes.filter(function (v) { return v.career === result; }).sort(function (a, b) { return a.at - b.at; })\n        .map(function (v) { return v.name; })\n      : [];\n  }\n  return s;\n}\n\n// Trang tính \"Thống kê\": số người đoán từng nghề, kết quả, người đoán đúng\nfunction writeStats_() {\n  const st = sheets_().stats;\n  const s = state_(true);\n  const rows = [['Nghề', 'Số người đoán', 'Tỉ lệ']];\n  s.careers.map(function (c) {\n    const n = s.counts[c.name] || 0;\n    return [c.name + (c.emoji ? ' ' + c.emoji : ''), n, s.total ? Math.round((n / s.total) * 100) + '%' : '0%'];\n  }).sort(function (a, b) { return b[1] - a[1]; }).forEach(function (r) { rows.push(r); });\n  rows.push(['', '', '']);\n  rows.push(['Tổng số phiếu', s.total, '']);\n  rows.push(['Bình chọn', s.locked ? 'Đã khoá' : 'Đang mở', '']);\n  rows.push(['Bé đã bốc', s.result || '(chưa)', '']);\n  rows.push(['Người đoán đúng', s.result ? s.correct.length : '', s.correct.join(', ')]);\n  st.clearContents();\n  st.getRange(1, 1, rows.length, 3).setValues(rows);\n}\n\n// Chặn chữ bắt đầu bằng = + - @ bị Google Sheet hiểu thành công thức\nfunction safeText_(t) {\n  t = String(t || '').trim();\n  return /^[=+\\-@]/.test(t) ? \"'\" + t : t;\n}\n\n// ---------------------------------------------------------------------\n// Dành cho trang bình chọn của khách (gọi qua google.script.run)\n// ---------------------------------------------------------------------\nfunction getInfo(device) {\n  const s = state_(false);\n  return { baby: s.baby, careers: s.careers, locked: s.locked, result: s.result, mine: device ? findVote_(String(device)) : null };\n}\n\nfunction findVote_(device) {\n  const mine = readVotes_().filter(function (v) { return v.device === device; });\n  const v = mine[mine.length - 1];\n  return v ? { name: v.name, career: v.career } : null;\n}\n\nfunction submitVote(device, name, career) {\n  device = String(device || '').slice(0, 64);\n  name = String(name || '').trim().slice(0, 40);\n  career = String(career || '');\n  if (!device) throw new Error('Thiếu mã điện thoại, bạn tải lại trang giúp nhé');\n  if (!name) throw new Error('Bạn nhập tên giúp nhé');\n  const pr = props();\n  if (pr.getProperty('locked') === '1' || pr.getProperty('result')) throw new Error('Đã khoá bình chọn rồi, cùng chờ bé bốc nhé!');\n  if (!getCareers_().some(function (c) { return c.name === career; })) throw new Error('Bạn chọn một nghề giúp nhé');\n  const lock = LockService.getScriptLock();\n  lock.waitLock(15000);\n  try {\n    const sh = sheets_().votes;\n    const n = sh.getLastRow();\n    let row = 0;\n    if (n > 1) {\n      const ids = sh.getRange(2, 4, n - 1, 1).getValues();\n      for (let i = 0; i < ids.length; i++) {\n        if (String(ids[i][0]) === device) { row = i + 2; break; }\n      }\n    }\n    const values = [new Date(), safeText_(name), career, device];\n    if (row) sh.getRange(row, 1, 1, 4).setValues([values]);\n    else sh.appendRow(values);\n    writeStats_();\n  } finally {\n    lock.releaseLock();\n  }\n  return getInfo(device);\n}\n\n// ---------------------------------------------------------------------\n// Trang bình chọn trên điện thoại khách\n// ---------------------------------------------------------------------\nconst VOTE_PAGE = `<!doctype html>\n<html lang=\"vi\"><head><base target=\"_top\"><meta charset=\"utf-8\">\n<link href=\"https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Mali:wght@600;700&display=swap\" rel=\"stylesheet\">\n<style>\n  :root { --pine:#1a4230; --pine2:#10291d; --berry:#b8323a; --berry-d:#8c1f2a; --cream:#fdf3df; --gold:#f2c46d; --ink:#3b2414; }\n  * { box-sizing: border-box; }\n  body { margin:0; min-height:100vh; padding:20px 14px 36px; font-family: Mali, 'Segoe UI', system-ui, sans-serif; color:var(--ink);\n    background: radial-gradient(ellipse at 50% -10%, #2f6e50, var(--pine) 55%, var(--pine2)); }\n  .lights { height:26px; margin:-6px auto 10px; max-width:520px; background:\n    radial-gradient(circle at 50% 70%, #ffd36b 0 5px, transparent 6px) 0 0/44px 26px repeat-x,\n    radial-gradient(circle at 50% 70%, #ff6b6b 0 5px, transparent 6px) 22px 0/44px 26px repeat-x; opacity:.9; }\n  .card { position:relative; max-width:520px; margin:0 auto; padding:20px 16px 22px; border-radius:22px; background:var(--cream);\n    box-shadow:0 0 0 4px #fff, 0 16px 30px rgba(0,0,0,.35); outline:2px dashed rgba(184,50,58,.45); outline-offset:-10px; }\n  .tag { display:inline-block; padding:3px 12px; border-radius:999px; background:#fff; color:var(--berry-d);\n    font-family:'Baloo 2', sans-serif; font-weight:800; font-size:.8rem; letter-spacing:.12em; text-transform:uppercase; }\n  h1 { margin:.35em 0 .15em; font-family:'Baloo 2', sans-serif; font-weight:800; font-size:1.75rem; line-height:1.15; color:var(--berry-d); }\n  .sub { margin:0 0 12px; color:#6e5440; font-size:.98rem; }\n  .lb { display:block; margin:12px 0 6px; font-family:'Baloo 2', sans-serif; font-weight:800; font-size:1.05rem; }\n  input { width:100%; padding:12px 14px; border:2px solid #e8d6b6; border-radius:14px; background:#fff; font:inherit; font-size:1.1rem; outline:none; }\n  input:focus { border-color:var(--berry); }\n  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }\n  .opt { display:flex; flex-direction:column; align-items:center; gap:2px; padding:12px 6px; border:2px solid #e8d6b6; border-radius:16px;\n    background:#fff; color:var(--ink); font:inherit; font-weight:700; font-size:1rem; cursor:pointer; }\n  .opt .em { font-size:2rem; line-height:1.15; }\n  .opt.on { border-color:var(--berry); background:#fff1ee; box-shadow:0 0 0 3px rgba(184,50,58,.2); }\n  .btn { display:block; width:100%; margin-top:16px; padding:13px; border:0; border-radius:999px; cursor:pointer;\n    font-family:'Baloo 2', sans-serif; font-weight:800; font-size:1.25rem; color:var(--cream);\n    background:linear-gradient(180deg,#d44a50,var(--berry) 55%,var(--berry-d)); box-shadow:0 5px 0 #6a1620, 0 10px 18px rgba(0,0,0,.22); }\n  .btn:disabled { opacity:.55; }\n  .btn.ghost { color:var(--berry-d); background:#fff; box-shadow:0 4px 0 #e8d6b6; font-size:1.05rem; }\n  .msg { margin-top:14px; padding:14px; border-radius:16px; background:#fff; text-align:center; font-weight:700; line-height:1.5; }\n  .msg.err { color:var(--berry); }\n  .big { font-family:'Baloo 2', sans-serif; font-weight:800; font-size:1.9rem; line-height:1.2; color:var(--berry-d); }\n  .hide { display:none !important; }\n  .foot { margin:14px 0 0; text-align:center; color:rgba(253,243,223,.85); font-size:.9rem; }\n</style></head>\n<body>\n<div class=\"lights\"></div>\n<div class=\"card\">\n  <span class=\"tag\">🎄 Mừng thôi nôi</span>\n  <h1 id=\"title\">Đoán xem bé sẽ bốc gì?</h1>\n  <p class=\"sub\">Chọn món bạn đoán bé sẽ bốc được trong lễ thôi nôi nhé!</p>\n  <div id=\"form\" class=\"hide\">\n    <label class=\"lb\" for=\"name\">Tên của bạn</label>\n    <input id=\"name\" maxlength=\"40\" placeholder=\"Ví dụ: Cô Lan\" autocomplete=\"name\">\n    <label class=\"lb\">Bạn đoán bé sẽ bốc:</label>\n    <div class=\"grid\" id=\"grid\"></div>\n    <button class=\"btn\" id=\"send\" type=\"button\">Gửi dự đoán 🎁</button>\n  </div>\n  <div class=\"msg\" id=\"msg\">Đang tải…</div>\n</div>\n<p class=\"foot\">Giáng sinh an lành! ✨</p>\n<script>\n  var KEY = 'thoinoi-vote-', info = null, chosen = '', editing = false, busy = false;\n  function $(id) { return document.getElementById(id); }\n  function mem(k, v) {\n    try { if (v === undefined) return localStorage.getItem(KEY + k); localStorage.setItem(KEY + k, v); } catch (e) { return null; }\n    return null;\n  }\n  var device = mem('id') || ('d' + Math.random().toString(36).slice(2) + Date.now().toString(36));\n  mem('id', device);\n  $('name').value = mem('name') || '';\n  function esc(s) { return String(s).replace(/[&<>\"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c]; }); }\n  function emo(n) {\n    var c = ((info && info.careers) || []).filter(function (x) { return x.name === n; })[0];\n    return c && c.emoji ? ' ' + c.emoji : '';\n  }\n  function show(html, err) { var m = $('msg'); m.className = 'msg' + (err ? ' err' : ''); m.innerHTML = html; }\n  function render() {\n    if (!info) return;\n    var baby = info.baby || 'bé';\n    $('title').textContent = 'Đoán xem ' + baby + ' sẽ bốc gì?';\n    var grid = $('grid'), sig = JSON.stringify(info.careers);\n    if (grid.getAttribute('data-sig') !== sig) {\n      grid.setAttribute('data-sig', sig);\n      grid.innerHTML = info.careers.map(function (c) {\n        return '<button type=\"button\" class=\"opt\" data-n=\"' + esc(c.name) + '\"><span class=\"em\">' + esc(c.emoji || '🎁') + '</span>' + esc(c.name) + '</button>';\n      }).join('');\n    }\n    if (!chosen && info.mine) chosen = info.mine.career;\n    Array.prototype.forEach.call(grid.children, function (b) { b.classList.toggle('on', b.getAttribute('data-n') === chosen); });\n    var closed = info.locked || !!info.result;\n    $('form').classList.toggle('hide', !info.careers.length || closed || (!!info.mine && !editing));\n    if (!info.careers.length) return show('Chủ tiệc chưa mở bình chọn.<br>Bạn đợi chút rồi tải lại trang nhé!');\n    if (info.result) {\n      var right = info.mine && info.mine.career === info.result;\n      return show(esc(baby.charAt(0).toUpperCase() + baby.slice(1)) + ' đã bốc được<div class=\"big\">' + esc(info.result + emo(info.result)) + '</div>' +\n        (info.mine ? (right ? '🎉 Bạn đoán đúng rồi! Chúc mừng ' + esc(info.mine.name) + '!' : 'Bạn đoán ' + esc(info.mine.career) + '. Cảm ơn bạn đã tham gia nhé!') : ''));\n    }\n    if (info.locked) {\n      return show('Đã khoá bình chọn 🔒<br>' + (info.mine ? 'Bạn đoán: <b>' + esc(info.mine.career + emo(info.mine.career)) + '</b><br>' : '') + 'Cùng chờ bé bốc nhé! 🎁');\n    }\n    if (info.mine && !editing) {\n      return show('Cảm ơn ' + esc(info.mine.name) + '! 💌<br>Bạn đoán bé sẽ bốc: <b>' + esc(info.mine.career + emo(info.mine.career)) + '</b>' +\n        '<button class=\"btn ghost\" id=\"again\" type=\"button\">Đổi ý</button>');\n    }\n    $('msg').className = 'msg hide';\n  }\n  function load() {\n    if (busy) return;\n    google.script.run.withSuccessHandler(function (res) { info = res; render(); })\n      .withFailureHandler(function (e) { if (!info) show('Chưa tải được: ' + esc(e.message || e), true); })\n      .getInfo(device);\n  }\n  document.addEventListener('click', function (ev) {\n    var t = ev.target;\n    var o = t.closest ? t.closest('.opt') : null;\n    if (o) { chosen = o.getAttribute('data-n'); render(); return; }\n    if (t.id === 'again') { editing = true; render(); return; }\n    if (t.id === 'send') {\n      var name = $('name').value.trim();\n      if (!name) { $('name').focus(); return show('Bạn nhập tên giúp nhé', true); }\n      if (!chosen) return show('Bạn chọn một món giúp nhé', true);\n      busy = true; t.disabled = true; t.textContent = 'Đang gửi…';\n      google.script.run.withSuccessHandler(function (res) {\n        busy = false; t.disabled = false; t.textContent = 'Gửi dự đoán 🎁';\n        mem('name', name); editing = false; info = res; render();\n      }).withFailureHandler(function (e) {\n        busy = false; t.disabled = false; t.textContent = 'Gửi dự đoán 🎁';\n        show(esc(e.message || e), true); load();\n      }).submitVote(device, name, chosen);\n    }\n  });\n  load();\n  setInterval(load, 6000);\n</script>\n</body></html>`;\n";
-return { GAS_CODE };
-})();
-
 // ===== js/settings.js =====
 __m['settings'] = (() => {
 // Màn hình Cài đặt
 const store = __m['storage'];
 const { clearPhotos } = __m['db'];
 const { el, esc, toast, download } = __m['ui'];
-const gs = __m['vote'];
-const { GAS_CODE } = __m['gas-code'];
+const form = __m['form'];
 
 const FIELDS = [
   {
     key: 'careers', label: 'Danh sách nghề (Game 1)',
-    hint: 'Mỗi dòng: <code>Tên nghề | biểu tượng</code>. Có sẵn hình cho: Bác sĩ, Phi hành gia, Đầu bếp, Lính cứu hỏa, Họa sĩ, Ca sĩ, Cảnh sát, Giáo viên. Nghề khác mặc áo len Noel, đội vương miện.',
+    hint: 'Mỗi dòng: <code>Tên nghề | biểu tượng</code>. Có sẵn hình cho 16 nghề: Bác sĩ, Phi hành gia, Đầu bếp, Lính cứu hỏa, Họa sĩ, Ca sĩ, Cảnh sát, Giáo viên, Lập trình viên, Phi công, Nhà khoa học, Kỹ sư xây dựng, Doanh nhân, Cầu thủ bóng đá, Luật sư, Kiến trúc sư. Nghề khác mặc áo len Noel, đội vương miện. Nhớ sửa giống hệt trong Google Form.',
     count: () => `${store.careers().length} nghề`,
   },
   {
-    key: 'kids', label: 'Các bé dự tiệc (Game 1 & 2)',
-    hint: 'Mỗi dòng một tên. Có thể ghi thêm giới tính: <code>Bin | trai</code>, <code>Na | gái</code> để thẻ ước mơ tự chọn hình bé trai/bé gái.',
+    key: 'kids', label: 'Các bé dự tiệc (Game 2)',
+    hint: 'Mỗi dòng một tên. Dùng để chọn nhanh tên bé khi phát quà ở cây thông.',
     count: () => `${store.kids().length} bé`,
   },
   {
@@ -723,6 +782,8 @@ const FIELDS = [
   },
 ];
 
+const TRIMMED = new Set(['formUrl', 'sheetUrl']);
+
 let root;
 // Tự lưu sau khi ngừng gõ 350ms. Ô đang chờ lưu được ghi ngay khi chuyển sang ô khác,
 // khi rời màn hình, đóng trang, hoặc trước khi Xuất / Nhập / Khôi phục.
@@ -734,10 +795,11 @@ function flush() {
   const f = pendingField;
   pendingField = null;
   if (!f) return;
-  store.update((st) => { st.settings[f.dataset.key] = f.dataset.key === 'voteUrl' || f.dataset.key === 'ownerPin' ? f.value.trim() : f.value; });
+  const key = f.dataset.key;
+  store.update((st) => { st.settings[key] = TRIMMED.has(key) ? f.value.trim() : f.value; });
   if (root) {
     refreshCounts();
-    refreshVoteState();
+    refreshFormState();
     const s = root.querySelector('#saveState');
     if (s) s.textContent = 'Đã lưu ✓';
   }
@@ -775,24 +837,26 @@ function render() {
           <input type="text" id="f-babyName" class="name-input" data-key="babyName" value="${esc(s.babyName)}" maxlength="30" autocomplete="off">
         </div>
         <div class="field wide vote-field">
-          <div class="field-top"><label for="f-voteUrl">Bình chọn bằng mã QR · Game 1 "Đoán bé bốc gì"</label><span class="count" id="voteState"></span></div>
-          <p class="hint">Khách quét mã QR để đoán bé sẽ bốc nghề gì, kết quả lưu vào Google Sheet của bạn. Làm một lần, khoảng 5–10 phút, theo hướng dẫn trong README (mục 7). Cần Internet ở tiệc.</p>
+          <div class="field-top"><label for="f-formUrl">Google Form · Game 1 "Bé chọn nghề gì?"</label><span class="count" id="formState"></span></div>
+          <p class="hint">Khách quét mã QR mở Google Form để đoán nghề. Cách tạo Form xem README mục 7 (khoảng 5 phút). Cần Internet ở tiệc.</p>
           <div class="vote-steps">
+            <div class="vote-step grow">
+              <b>1.</b> Link Google Form (để tạo mã QR)
+              <input type="text" id="f-formUrl" data-key="formUrl" value="${esc(s.formUrl)}" placeholder="https://forms.gle/…" autocomplete="off" spellcheck="false">
+            </div>
             <div class="vote-step">
-              <b>1.</b> Mã PIN chủ tiệc
-              <input type="text" id="f-ownerPin" data-key="ownerPin" value="${esc(s.ownerPin)}" maxlength="12" autocomplete="off" inputmode="numeric">
-              <button class="btn btn-ghost btn-sm" id="btnCopyGas" type="button">Chép mã cho Google</button>
+              <button class="btn btn-ghost btn-sm" id="btnCopyCareers" type="button">Chép danh sách nghề cho Form</button>
             </div>
             <div class="vote-step grow">
-              <b>2.</b> Link ứng dụng web (kết thúc bằng <code>/exec</code>)
-              <input type="text" id="f-voteUrl" data-key="voteUrl" value="${esc(s.voteUrl)}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false">
+              <b>2.</b> Link Google Sheet câu trả lời (để hiện số phiếu, không bắt buộc)
+              <input type="text" id="f-sheetUrl" data-key="sheetUrl" value="${esc(s.sheetUrl)}" placeholder="https://docs.google.com/spreadsheets/d/…" autocomplete="off" spellcheck="false">
             </div>
             <div class="vote-step">
-              <b>3.</b> <button class="btn btn-ghost btn-sm" id="btnTestGas" type="button">Kiểm tra kết nối</button>
-              <span class="vote-test" id="voteTest"></span>
+              <button class="btn btn-ghost btn-sm" id="btnTestSheet" type="button">Kiểm tra đọc phiếu</button>
+              <span class="vote-test" id="sheetTest"></span>
             </div>
           </div>
-          <textarea id="gasCode" class="gas-code" readonly hidden spellcheck="false"></textarea>
+          <textarea id="copyBox" class="gas-code" readonly hidden spellcheck="false"></textarea>
         </div>
         ${FIELDS.map((f) => `
           <div class="field">
@@ -813,10 +877,9 @@ function render() {
       <div class="danger-zone">
         <h3>Làm lại từ đầu</h3>
         <div class="settings-actions" style="margin-top:0">
-          <button class="btn btn-danger btn-sm" data-reset="photos">Xoá toàn bộ thẻ ước mơ</button>
+          <button class="btn btn-danger btn-sm" data-reset="photos">Xoá album thẻ kỷ niệm</button>
           <button class="btn btn-danger btn-sm" data-reset="tree">Làm lại cây thông</button>
           <button class="btn btn-danger btn-sm" data-reset="oven">Làm lại bốc thăm</button>
-          <button class="btn btn-danger btn-sm" data-reset="guess">Xoá phiếu đoán bé bốc gì</button>
           <button class="btn btn-danger btn-sm" data-reset="sample">Khôi phục dữ liệu mẫu</button>
         </div>
       </div>
@@ -858,23 +921,16 @@ function render() {
   wrap.querySelectorAll('[data-reset]').forEach((b) => b.addEventListener('click', async () => {
     const kind = b.dataset.reset;
     const msg = {
-      photos: 'Xoá toàn bộ thẻ ước mơ trong album? Không thể hoàn tác.',
+      photos: 'Xoá toàn bộ thẻ kỷ niệm trong album? Không thể hoàn tác.',
       tree: 'Gỡ hết đồ trang trí và quà ở cây thông, làm lại từ đầu?',
       oven: 'Xoá kết quả bốc thăm (bảng "Đã trúng") để bốc lại từ đầu?',
-      guess: 'Xoá hết phiếu đoán "bé bốc gì" (cả trên Google Sheet) và kết quả bé bốc, để chạy lại từ đầu?',
-      sample: 'Thay toàn bộ danh sách hiện tại bằng dữ liệu mẫu? (Giữ nguyên link Google và mã PIN)',
+      sample: 'Thay toàn bộ danh sách hiện tại bằng dữ liệu mẫu? (Giữ nguyên link Google Form / Sheet)',
     }[kind];
     flush();
     if (!confirm(msg)) return;
     if (kind === 'photos') await clearPhotos();
     if (kind === 'tree') store.resetTree();
     if (kind === 'oven') store.resetOven();
-    if (kind === 'guess') {
-      store.resetPick();
-      if (gs.configured()) {
-        try { await gs.call('reset'); } catch (err) { toast(`Đã xoá trên máy, nhưng chưa xoá được trên Google: ${err.message}`, 4500); return; }
-      }
-    }
     if (kind === 'sample') { store.resetSettingsToSample(); render(); }
     toast('Đã làm lại ✓');
   }));
@@ -885,46 +941,44 @@ function render() {
     state.textContent = 'Đã lưu ✓';
   }));
 
-  // ----- Bình chọn bằng mã QR (Google Apps Script) -----
-  const voteTest = wrap.querySelector('#voteTest');
-  wrap.querySelector('#btnCopyGas').addEventListener('click', async () => {
+  // ----- Google Form -----
+  // Chép tên các nghề (mỗi dòng một nghề) để dán vào câu hỏi trắc nghiệm của Form
+  wrap.querySelector('#btnCopyCareers').addEventListener('click', async () => {
     flush();
-    const pin = String(store.settings().ownerPin || '').replace(/[^0-9A-Za-z]/g, '');
-    if (!pin) { toast('Đặt mã PIN chủ tiệc trước nhé (chữ hoặc số)', 3000); return; }
-    const code = GAS_CODE.replace('__OWNER_PIN__', pin);
-    const box = wrap.querySelector('#gasCode');
-    box.value = code;
+    const text = store.careers().map((c) => c.name).join('\n');
+    const box = wrap.querySelector('#copyBox');
+    box.value = text;
     let ok = false;
-    try { await navigator.clipboard.writeText(code); ok = true; } catch { /* thử cách khác */ }
+    try { await navigator.clipboard.writeText(text); ok = true; } catch { /* thử cách khác */ }
     if (!ok) {
       box.hidden = false;
       box.select();
       try { ok = document.execCommand('copy'); } catch { ok = false; }
     }
-    if (ok) { box.hidden = true; toast('Đã chép mã ✓ — dán vào Apps Script (README mục 7)', 3500); }
-    else toast('Không tự chép được — bôi đen toàn bộ mã trong ô bên dưới rồi bấm Ctrl+C', 5000);
+    if (ok) { box.hidden = true; toast(`Đã chép ${store.careers().length} nghề ✓ — dán vào ô lựa chọn đầu tiên của Form`, 3500); }
+    else toast('Không tự chép được — bôi đen danh sách trong ô bên dưới rồi bấm Ctrl+C', 5000);
   });
-  wrap.querySelector('#btnTestGas').addEventListener('click', async () => {
+  const sheetTest = wrap.querySelector('#sheetTest');
+  wrap.querySelector('#btnTestSheet').addEventListener('click', async () => {
     flush();
-    if (!gs.configured()) { voteTest.textContent = 'Dán link ứng dụng web vào ô số 2 trước nhé'; voteTest.className = 'vote-test bad'; return; }
-    voteTest.textContent = 'Đang kiểm tra…';
-    voteTest.className = 'vote-test';
+    if (!form.hasSheet()) { sheetTest.textContent = 'Dán link Google Sheet câu trả lời vào ô số 2 trước nhé'; sheetTest.className = 'vote-test bad'; return; }
+    sheetTest.textContent = 'Đang đọc…';
+    sheetTest.className = 'vote-test';
     try {
-      const s = await gs.setup();
-      voteTest.textContent = `Kết nối tốt ✓ · ${s.careers.length} nghề · ${s.total} phiếu${s.locked ? ' · đang khoá' : ''}`;
-      voteTest.className = 'vote-test good';
+      const v = await form.readVotes();
+      sheetTest.textContent = `Đọc được ✓ · ${v.total} phiếu`;
+      sheetTest.className = 'vote-test good';
     } catch (err) {
-      voteTest.textContent = err.message;
-      voteTest.className = 'vote-test bad';
+      sheetTest.textContent = err.message;
+      sheetTest.className = 'vote-test bad';
     }
-    refreshVoteState();
   });
-  refreshVoteState();
+  refreshFormState();
 }
 
-function refreshVoteState() {
-  const v = root && root.querySelector('#voteState');
-  if (v) v.textContent = gs.configured() ? 'Đã dán link' : 'Chưa nối';
+function refreshFormState() {
+  const v = root && root.querySelector('#formState');
+  if (v) v.textContent = form.hasForm() ? (form.hasSheet() ? 'Có QR + thống kê' : 'Có mã QR') : 'Chưa dán link';
 }
 
 function refreshCounts() {
@@ -1051,6 +1105,51 @@ const HATS = {
     <circle cx="150" cy="88" r="9" fill="#f2c46d" stroke="${O}" stroke-width="3"/>
     <path d="M242 144 H262 L268 180 H236 Z" fill="#f2c46d" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>`,
 
+  // Lập trình viên: mũ lưỡi trai xanh có "</>"
+  coder: `
+    <path d="M60 176 Q58 92 150 86 Q242 92 240 176 Z" fill="#2f7d5b" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M150 88 V170" stroke="#256b4d" stroke-width="5"/>
+    <path d="M228 166 Q288 162 296 184 Q270 196 224 186 Z" fill="#256b4d" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
+    <rect x="56" y="166" width="188" height="20" rx="8" fill="#256b4d" stroke="${O}" stroke-width="4.5"/>
+    <circle cx="150" cy="88" r="9" fill="#f2c46d" stroke="${O}" stroke-width="3.5"/>
+    <path d="M118 128 l-16 14 l16 14 M182 128 l16 14 l-16 14 M160 122 l-20 40" stroke="#fdf3df" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+
+  // Phi công: mũ phi công có huy hiệu cánh vàng
+  pilot: `
+    <path d="M50 150 Q50 94 150 90 Q250 94 250 150 Z" fill="#26375f" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M80 112 Q150 92 220 112" stroke="#3a5088" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <rect x="46" y="144" width="208" height="26" rx="8" fill="#141c30" stroke="${O}" stroke-width="5"/>
+    <path d="M54 157 H246" stroke="#f2c46d" stroke-width="3"/>
+    <path d="M68 168 Q150 208 232 168 Q150 188 68 168 Z" fill="#0d1220" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M150 116 L102 106 L140 124 M150 116 L198 106 L160 124" stroke="#f2c46d" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="150" cy="120" r="12" fill="#f2c46d" stroke="${O}" stroke-width="3"/>`,
+
+  // Nhà khoa học: kính bảo hộ đẩy lên trán
+  scientist: `
+    <path d="M34 180 Q150 148 266 180" stroke="${O}" stroke-width="20" fill="none" stroke-linecap="round"/>
+    <path d="M34 180 Q150 148 266 180" stroke="#3f4a5e" stroke-width="12" fill="none" stroke-linecap="round"/>
+    <circle cx="110" cy="164" r="31" fill="#9fd7ff" stroke="${O}" stroke-width="6"/>
+    <circle cx="190" cy="164" r="31" fill="#9fd7ff" stroke="${O}" stroke-width="6"/>
+    <rect x="138" y="156" width="24" height="13" rx="5" fill="#3f4a5e" stroke="${O}" stroke-width="3"/>
+    <path d="M94 150 Q102 140 114 140 M174 150 Q182 140 194 140" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" opacity=".8"/>`,
+
+  // Kỹ sư xây dựng: mũ bảo hộ vàng
+  engineer: `
+    <path d="M56 170 Q54 80 150 74 Q246 80 244 170 Z" fill="#ffc23d" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M150 78 V164" stroke="#e0a020" stroke-width="16"/>
+    <path d="M26 168 H274 Q280 184 266 190 H34 Q20 184 26 168 Z" fill="#f2b21f" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M88 98 Q76 126 80 160" stroke="#ffe08a" stroke-width="8" fill="none" stroke-linecap="round" opacity=".85"/>`,
+
+  // Doanh nhân, luật sư, kiến trúc sư: không đội mũ
+  business: '',
+  lawyer: '',
+  architect: '',
+
+  // Cầu thủ bóng đá: băng đô thể thao
+  football: `
+    <path d="M38 180 Q150 148 262 180 L260 198 Q150 168 40 198 Z" fill="#fdfdfd" stroke="${O}" stroke-width="4.5" stroke-linejoin="round"/>
+    <path d="M44 189 Q150 160 256 189" stroke="#2f7d5b" stroke-width="5" fill="none"/>`,
+
   generic: `
     <defs><linearGradient id="crownG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset="1" stop-color="#e0a940"/></linearGradient></defs>
     <path d="M40 180 L26 78 L92 126 L150 50 L208 126 L274 78 L260 180 Z" fill="url(#crownG)" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
@@ -1157,6 +1256,73 @@ const PROPS = {
     <path d="M102 42 Q106 26 124 24 Q120 40 102 42 Z" fill="#4caf6e" stroke="${O}" stroke-width="3" stroke-linejoin="round"/>
     <path d="M80 56 Q78 66 84 74" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/>`,
 
+  coder: `
+    <path d="M40 50 H160 Q168 50 168 58 V130 H32 V58 Q32 50 40 50 Z" fill="#3f4a5e" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
+    <rect x="42" y="60" width="116" height="62" rx="4" fill="#12301f"/>
+    <path d="M54 76 H96 M54 92 H122 M66 108 H110" stroke="#6fdc9a" stroke-width="5" stroke-linecap="round"/>
+    <path d="M106 76 H140 M132 108 H146" stroke="#ffd36b" stroke-width="5" stroke-linecap="round"/>
+    <path d="M14 130 H186 L176 148 Q172 154 164 154 H36 Q28 154 24 148 Z" fill="#c9d1dd" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
+    <rect x="84" y="136" width="32" height="6" rx="3" fill="#9aa6b8"/>
+    ${sparkle(176, 34, 0.8)}`,
+
+  pilot: `
+    <g transform="rotate(-22 100 100)">
+      <path d="M86 92 L66 36 H88 L124 92 Z M86 108 L66 164 H88 L124 108 Z" fill="#d6423a" stroke="${O}" stroke-width="4.5" stroke-linejoin="round"/>
+      <path d="M30 100 Q30 86 50 86 H150 Q178 86 188 100 Q178 114 150 114 H50 Q30 114 30 100 Z" fill="#f4f6fa" stroke="${O}" stroke-width="5"/>
+      <path d="M44 92 L30 62 H44 L64 92 Z" fill="#d6423a" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>
+      <circle cx="152" cy="96" r="6" fill="#5fb0e8"/><circle cx="132" cy="96" r="6" fill="#5fb0e8"/><circle cx="112" cy="96" r="6" fill="#5fb0e8"/>
+    </g>
+    ${sparkle(170, 40, 0.8, '#fbe7b5')}`,
+
+  scientist: `
+    <rect x="80" y="20" width="40" height="13" rx="4" fill="#c9d1dd" stroke="${O}" stroke-width="4"/>
+    <path d="M86 32 H114 V76 L160 152 Q166 168 150 170 H50 Q34 168 40 152 L86 76 Z" fill="#eaf4fb" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M62 120 H138 L155 150 Q159 160 149 161 H51 Q41 160 45 150 Z" fill="#6fdc9a"/>
+    <circle cx="96" cy="104" r="7" fill="#6fdc9a" stroke="${O}" stroke-width="2.5"/>
+    <circle cx="110" cy="84" r="5" fill="#6fdc9a" stroke="${O}" stroke-width="2.5"/>
+    <circle cx="94" cy="62" r="4" fill="#6fdc9a" stroke="${O}" stroke-width="2"/>
+    <path d="M60 140 Q66 128 74 132" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/>`,
+
+  engineer: `
+    <g transform="rotate(-40 100 100)">
+      <rect x="88" y="62" width="24" height="112" rx="10" fill="#9aa6b8" stroke="${O}" stroke-width="5"/>
+      <path d="M74 26 Q72 66 100 68 Q128 66 126 26 L112 36 V50 H88 V36 Z" fill="#9aa6b8" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M96 82 V160" stroke="#c9d1dd" stroke-width="5" stroke-linecap="round"/>
+    </g>
+    ${sparkle(160, 50, 0.7)}`,
+
+  business: `
+    <path d="M74 66 V52 Q74 42 84 42 H116 Q126 42 126 52 V66" fill="none" stroke="${O}" stroke-width="9"/>
+    <rect x="28" y="64" width="144" height="98" rx="12" fill="#8a5a33" stroke="${O}" stroke-width="5"/>
+    <path d="M28 104 H172" stroke="#6b4428" stroke-width="5"/>
+    <rect x="88" y="94" width="24" height="20" rx="3" fill="#f2c46d" stroke="${O}" stroke-width="3"/>
+    <path d="M44 80 Q60 72 80 74" stroke="#b07a4a" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+
+  football: `
+    <circle cx="100" cy="104" r="66" fill="#fdfdfd" stroke="${O}" stroke-width="5"/>
+    <path d="M100 76 L126 94 L116 124 H84 L74 94 Z" fill="${O}"/>
+    <path d="M100 76 V40 M126 94 L162 82 M116 124 L138 156 M84 124 L62 156 M74 94 L38 82" stroke="${O}" stroke-width="4"/>
+    <path d="M76 50 L100 40 L124 50 M156 120 L162 82 M48 120 L38 82" stroke="${O}" stroke-width="4" fill="none"/>
+    <path d="M60 70 Q70 56 86 52" stroke="#e6ebf2" stroke-width="7" fill="none" stroke-linecap="round"/>`,
+
+  lawyer: `
+    <rect x="62" y="156" width="76" height="16" rx="6" fill="#d9a441" stroke="${O}" stroke-width="4"/>
+    <rect x="94" y="42" width="12" height="116" fill="#d9a441" stroke="${O}" stroke-width="3.5"/>
+    <path d="M36 60 H164" stroke="${O}" stroke-width="13" stroke-linecap="round"/>
+    <path d="M36 60 H164" stroke="#f2c46d" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="100" cy="40" r="10" fill="#f2c46d" stroke="${O}" stroke-width="3.5"/>
+    <path d="M38 62 L20 110 M38 62 L56 110 M162 62 L144 110 M162 62 L180 110" stroke="${O}" stroke-width="2.5"/>
+    <path d="M12 110 H64 Q60 134 38 134 Q16 134 12 110 Z M136 110 H188 Q184 134 162 134 Q140 134 136 110 Z" fill="#f2c46d" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>`,
+
+  architect: `
+    <path d="M30 150 L150 40 V150 Z" fill="none" stroke="${O}" stroke-width="20" stroke-linejoin="round"/>
+    <path d="M30 150 L150 40 V150 Z" fill="none" stroke="#3f8fd9" stroke-width="12" stroke-linejoin="round"/>
+    <path d="M62 140 L140 68 V140 Z" fill="#cfe6fb" opacity=".55"/>
+    <path d="M100 150 V138 M120 150 V140 M140 150 V136" stroke="#fdfdfd" stroke-width="3"/>
+    <rect x="52" y="152" width="124" height="30" rx="15" fill="#3f8fd9" stroke="${O}" stroke-width="4"/>
+    <ellipse cx="176" cy="167" rx="10" ry="15" fill="#cfe6fb" stroke="${O}" stroke-width="4"/>
+    <path d="M66 162 H160" stroke="#cfe6fb" stroke-width="3"/>`,
+
   generic: giftInner('#d6423a', '#f2c46d', 2, 1),
 };
 
@@ -1181,14 +1347,18 @@ function shade(hex, amt) {
   return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`;
 }
 
-const hatSVG = (key, w = 300, h = 200) => svg('0 0 300 200', w, h, HATS[key] || HATS.generic);
-const propSVG = (key, w = 200, h = 200) => svg('0 0 200 200', w, h, PROPS[key] || PROPS.generic);
+const hatSVG = (key, w = 300, h = 200) => svg('0 0 300 200', w, h, HATS[key] ?? HATS.generic);
+const propSVG = (key, w = 200, h = 200) => svg('0 0 200 200', w, h, PROPS[key] ?? PROPS.generic);
 
 // =========================================================
 // NHÂN VẬT BÉ MẶC ĐỒ NGHỀ — viewBox 0 0 460 540
 // gender: 'boy' | 'girl'
 // =========================================================
 const SKIN = '#f8d6bb', HAIR = '#4a2c1a';
+// Kính tròn (vẽ sau mặt) cho luật sư, kiến trúc sư
+const GLASSES = `<g fill="none" stroke="${O}" stroke-width="5" stroke-linecap="round">
+    <circle cx="165" cy="225" r="26" fill="#cfe6fb" fill-opacity=".22"/><circle cx="235" cy="225" r="26" fill="#cfe6fb" fill-opacity=".22"/>
+    <path d="M191 221 Q200 214 209 221 M139 219 L104 212 M261 219 L296 212"/></g>`;
 
 // Áo theo nghề: [màu áo, màu tay áo, chi tiết vẽ thêm trên thân]
 const OUTFITS = {
@@ -1228,6 +1398,48 @@ const OUTFITS = {
     <path d="M200 334 L164 322 L172 354 Z M200 334 L236 322 L228 354 Z" fill="#fdf6e7" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>
     <path d="M200 340 V500" stroke="#1e5a40" stroke-width="5"/>
     ${[392, 428, 464].map((y) => `<circle cx="214" cy="${y}" r="6" fill="#fdf6e7"/>`).join('')}`],
+  coder: ['#2b6f7a', '#256270', `
+    <path d="M178 324 L180 378 M222 324 L220 378" stroke="#fdf3df" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="180" cy="382" r="5" fill="#fdf3df"/><circle cx="220" cy="382" r="5" fill="#fdf3df"/>
+    <path d="M186 406 Q174 406 174 418 Q174 424 166 424 Q174 424 174 430 Q174 442 186 442 M214 406 Q226 406 226 418 Q226 424 234 424 Q226 424 226 430 Q226 442 214 442" stroke="#f2c46d" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M140 458 H260 V496 Q200 504 140 496 Z" fill="#256270" stroke="${O}" stroke-width="4"/>`],
+  pilot: ['#f4f6fa', '#e6ebf2', `
+    <path d="M172 322 L200 352 L228 322 Z" fill="#dfe6f3" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M200 352 L190 366 L200 452 L210 366 Z" fill="#26375f" stroke="${O}" stroke-width="3" stroke-linejoin="round"/>
+    <rect x="132" y="332" width="34" height="11" rx="4" fill="#26375f" stroke="${O}" stroke-width="3"/>
+    <rect x="234" y="332" width="34" height="11" rx="4" fill="#26375f" stroke="${O}" stroke-width="3"/>
+    <path d="M136 338 H162 M238 338 H264" stroke="#f2c46d" stroke-width="3"/>
+    <path d="M234 404 L252 398 L270 404" stroke="#f2c46d" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`],
+  scientist: ['#f7f9fc', '#e6ebf2', `
+    <path d="M172 322 L200 380 L228 322 Z" fill="#6fdc9a" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M160 324 L200 410 M240 324 L200 410" stroke="${O}" stroke-width="5" stroke-linecap="round"/>
+    <path d="M246 396 V424 M258 392 V424 M270 398 V424" stroke-width="5" stroke-linecap="round" stroke="#3f8fd9"/>
+    <rect x="236" y="414" width="44" height="40" rx="6" fill="#fff" stroke="${O}" stroke-width="4"/>`],
+  engineer: ['#f28c28', '#4a78a8', `
+    <path d="M172 322 L200 346 L228 322 Z" fill="#4a78a8" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M200 346 V500" stroke="${O}" stroke-width="4"/>
+    <path d="M104 424 H296 M106 462 H294" stroke="#fff3c4" stroke-width="11"/>
+    <path d="M150 330 V500 M250 330 V500" stroke="#fff3c4" stroke-width="8"/>`],
+  business: ['#2b3a5c', '#24324f', `
+    <path d="M168 322 L200 400 L232 322 Z" fill="#fdfdfd" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M200 344 L190 358 L200 422 L210 358 Z" fill="#d6423a" stroke="${O}" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M160 324 L196 412 M240 324 L204 412" stroke="#1c2740" stroke-width="8" stroke-linecap="round"/>
+    <path d="M240 398 H270 L264 412 H246 Z" fill="#f2c46d"/>
+    <circle cx="200" cy="442" r="5" fill="#f2c46d"/><circle cx="200" cy="470" r="5" fill="#f2c46d"/>`],
+  football: ['#d6423a', '#c43a33', `
+    <path d="M178 322 L200 346 L222 322" stroke="#fdfdfd" stroke-width="8" fill="none" stroke-linejoin="round"/>
+    <path d="M174 406 L186 396 V454" stroke="#fdfdfd" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <ellipse cx="216" cy="425" rx="14" ry="27" fill="none" stroke="#fdfdfd" stroke-width="9"/>
+    <path d="M104 486 H296" stroke="#fdfdfd" stroke-width="7"/>`],
+  lawyer: ['#2f2a3a', '#262230', `
+    <path d="M176 322 L200 342 L224 322" fill="#fdfdfd" stroke="${O}" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M190 342 L186 388 L199 388 L199 346 Z M210 342 L214 388 L201 388 L201 346 Z" fill="#fdfdfd" stroke="${O}" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M150 332 Q140 420 150 500 M250 332 Q260 420 250 500" stroke="#46405a" stroke-width="6" fill="none"/>`, GLASSES],
+  architect: ['#e9a23b', '#d6912e', `
+    <path d="M168 326 Q200 346 232 326" stroke="#fdf3df" stroke-width="11" fill="none" stroke-linecap="round"/>
+    <path d="M246 414 L252 370 L258 414 Z" fill="#ffd36b" stroke="${O}" stroke-width="3" stroke-linejoin="round"/>
+    <rect x="234" y="408" width="44" height="40" rx="6" fill="#d6912e" stroke="${O}" stroke-width="4"/>
+    <path d="M132 470 H192" stroke="#fdf3df" stroke-width="5" stroke-dasharray="6 6"/>`, GLASSES],
   generic: ['#c8473f', '#b63c35', `
     <path d="M104 420 H296" stroke="#fdf6e7" stroke-width="20"/>
     <path d="M104 420 l12 -8 l12 8 l12 -8 l12 8 l12 -8 l12 8 l12 -8 l12 8 l12 -8 l12 8 l12 -8 l12 8 l12 -8 l12 8 l12 -8 l12 8" stroke="#2f7d5b" stroke-width="5" fill="none" stroke-linejoin="round"/>
@@ -1236,7 +1448,7 @@ const OUTFITS = {
 };
 
 function kidBody(key, gender, cute = false) {
-  const [coat, sleeve, detail] = OUTFITS[key] || OUTFITS.generic;
+  const [coat, sleeve, detail, extra = ''] = OUTFITS[key] || OUTFITS.generic;
   const girl = gender === 'girl';
   const hairBack = girl ? `
     <path d="M102 210 Q84 300 116 336 L136 312 Q114 270 118 214 Z" fill="${HAIR}" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>
@@ -1264,7 +1476,8 @@ function kidBody(key, gender, cute = false) {
     <circle cx="200" cy="222" r="100" fill="${SKIN}" stroke="${O}" stroke-width="5"/>
     <path d="${fringe}" fill="${HAIR}" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>
     ${pigtails}
-    ${cute ? cuteFace(girl) : CLASSIC_FACE}`;
+    ${cute ? cuteFace(girl) : CLASSIC_FACE}
+    ${extra}`;
 }
 
 const CLASSIC_FACE = `
@@ -1287,8 +1500,8 @@ function cuteFace(girl) {
 }
 
 function kidSVG(key, gender = 'boy', w = '100%', h = '100%', cute = false) {
-  const hat = HATS[key] || HATS.generic;
-  const prop = PROPS[key] || PROPS.generic;
+  const hat = HATS[key] ?? HATS.generic;      // '' = nghề không đội mũ
+  const prop = PROPS[key] ?? PROPS.generic;
   return svg('0 0 460 540', w, h, `<g transform="translate(0 40)">
     ${kidBody(key, gender, cute)}
     <svg x="75" y="-8" width="250" height="167" viewBox="0 0 300 200">${hat}</svg>
@@ -1903,316 +2116,6 @@ function loadImage(src) {
 return { svg, starPath, kidSVG, giftSVG, treeSVG, gingerSVG, cardArt, frameSVG, svgToImage, loadImage, hatSVG, propSVG, careerCardSVG, ORNAMENTS, ornamentSVG };
 })();
 
-// ===== js/guess.js =====
-__m['guess'] = (() => {
-// Game 1 — "Đoán xem bé bốc gì?"
-// Khách quét mã QR đoán nghề bé thôi nôi sẽ bốc (lưu vào Google Sheet), màn hình lớn hiện biểu đồ trực tiếp.
-// Chủ tiệc: Khoá bình chọn → "Bé bốc đồ!" → bấm nghề bé đã bốc → công bố + danh sách người đoán đúng.
-const store = __m['storage'];
-const { sfx } = __m['audio'];
-const { kidSVG } = __m['art'];
-const gs = __m['vote'];
-const { $, $$, el, esc, toast } = __m['ui'];
-
-const POLL_MS = 4000;
-const STEPS = ['guess', 'drum', 'reveal'];
-let root, hooks;
-let active = false;
-let step = '';
-let pollTimer = 0;
-let last = null;           // trạng thái mới nhất từ Google Sheet
-let online = false;
-let lastError = '';
-let setupDone = false;
-let seen = new Set();      // phiếu đã hiện ở dòng "vừa đoán"
-let firstLoad = true;
-
-const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-
-function mount(container, h) {
-  root = container;
-  hooks = h;      // { showStep, sparkles, makeBabyCard }
-  root.appendChild(el(`
-    <div class="g1-step gs-guess" data-step="guess" hidden>
-      <div class="g1-head">
-        <div>
-          <h2 class="screen-title">Đoán xem bé bốc gì?</h2>
-          <p class="screen-sub gs-status">Đang kết nối…</p>
-        </div>
-        <div class="g1-actions">
-          <button class="btn btn-ghost" data-gact="back">← Thẻ ước mơ</button>
-          <button class="btn btn-ghost" data-gact="lock">🔒 Khoá bình chọn</button>
-          <button class="btn btn-primary" data-gact="drum">🎁 Bé bốc đồ!</button>
-        </div>
-      </div>
-      <div class="gs-body">
-        <div class="gs-qr-card">
-          <p class="gs-qr-title">Quét mã để đoán xem<br><b class="gs-baby"></b> sẽ bốc gì!</p>
-          <div class="gs-qr"></div>
-          <p class="gs-qr-note">Mở camera điện thoại để quét · cần 4G hoặc Wi-Fi</p>
-        </div>
-        <div class="gs-board">
-          <div class="gs-total"><b>0</b> người đã đoán</div>
-          <div class="gs-chart"></div>
-          <div class="gs-ticker" aria-live="polite"></div>
-        </div>
-      </div>
-    </div>`));
-  root.appendChild(el(`
-    <div class="g1-step gs-drum" data-step="drum" hidden>
-      <div class="drum-stage">
-        <div class="drum-ring" aria-hidden="true"></div>
-        <h2 class="drum-title"></h2>
-        <p class="drum-sub">Bé bốc xong, chủ tiệc bấm vào món bé đã chọn nhé:</p>
-        <div class="drum-grid"></div>
-      </div>
-      <div class="g1-bar">
-        <button class="btn btn-ghost" data-gact="undrum">← Quay lại bình chọn</button>
-        <span class="drum-note"></span>
-        <span></span>
-      </div>
-    </div>`));
-  root.appendChild(el(`
-    <div class="g1-step gs-reveal" data-step="reveal" hidden>
-      <div class="rv-wrap">
-        <div class="rv-kid"></div>
-        <div class="rv-info">
-          <p class="rv-kicker"></p>
-          <h2 class="rv-career"></h2>
-          <p class="rv-stat"></p>
-          <div class="rv-names"></div>
-          <div class="rv-actions">
-            <button class="btn btn-primary btn-lg" data-gact="card">✨ Tạo thẻ ước mơ cho bé</button>
-            <button class="btn btn-ghost" data-gact="repick">Chọn lại</button>
-            <button class="btn btn-ghost" data-gact="back">Xong</button>
-          </div>
-        </div>
-      </div>
-    </div>`));
-  root.addEventListener('click', onClick);
-}
-
-// Mở phần đoán (nút "Đoán bé bốc gì" ở Game 1)
-function open() {
-  active = true;
-  setupDone = false;
-  firstLoad = true;
-  seen = new Set();
-  const pick = store.getState().pick;
-  show(pick.career ? 'reveal' : 'guess');
-  render();
-  poll();
-}
-
-function leave() {
-  active = false;
-  clearTimeout(pollTimer);
-}
-
-function onEsc() {
-  if (!STEPS.includes(step) || !isVisible()) return false;
-  back();
-  return true;
-}
-
-const isVisible = () => !!root && STEPS.some((s) => !$(`[data-step="${s}"]`, root).hidden);
-
-function show(s) {
-  step = s;
-  hooks.showStep(s);
-  if (s === 'drum') renderDrum();
-  if (s === 'reveal') renderReveal();
-}
-
-function back() {
-  leave();
-  step = '';
-  hooks.showStep('pick');
-}
-
-function onClick(e) {
-  const opt = e.target.closest('.drum-opt');
-  if (opt) { choose(opt.dataset.career); return; }
-  const b = e.target.closest('[data-gact]');
-  if (!b || b.disabled) return;
-  ({
-    back,
-    lock: toggleLock,
-    drum: startDrum,
-    undrum: () => show('guess'),
-    repick: () => show('drum'),
-    card: () => { leave(); hooks.makeBabyCard(store.getState().pick.career); },
-    settings: () => { location.hash = '#settings'; },
-  })[b.dataset.gact]?.();
-}
-
-// ---------------- Đồng bộ với Google Sheet ----------------
-async function poll() {
-  clearTimeout(pollTimer);
-  if (!active) return;
-  if (gs.configured()) {
-    try {
-      if (!setupDone) { last = await gs.setup(); setupDone = true; }
-      else last = await gs.call('state');
-      // Đã công bố trên laptop nhưng lần gửi trước bị lỗi mạng → gửi lại
-      const pick = store.getState().pick.career;
-      if (pick && last.result !== pick && step === 'reveal') last = await gs.call('result', { career: pick });
-      online = true;
-      lastError = '';
-    } catch (err) {
-      online = false;
-      lastError = err.message;
-    }
-    if (!active) return;
-    render();
-  }
-  pollTimer = setTimeout(poll, POLL_MS);
-}
-
-async function toggleLock() {
-  if (!gs.configured()) return;
-  const btn = $('[data-gact="lock"]', root);
-  btn.disabled = true;
-  try {
-    last = await gs.call('lock', { value: last && last.locked ? '0' : '1' });
-    online = true;
-    render();
-  } catch (err) {
-    toast(`Chưa đổi được: ${err.message}`, 3500);
-  } finally {
-    btn.disabled = false;
-  }
-}
-
-async function startDrum() {
-  show('drum');
-  sfx.jingle();
-  if (gs.configured() && !(last && last.locked)) {
-    try { last = await gs.call('lock', { value: '1' }); render(); } catch (err) { toast(`Chưa khoá được bình chọn: ${err.message}`, 3500); }
-  }
-}
-
-async function choose(name) {
-  store.update((s) => { s.pick = { career: name, at: Date.now() }; });
-  show('reveal');
-  sfx.bloom();
-  setTimeout(() => { sfx.sparkle(); hooks.sparkles($('.rv-kid', root)); }, 650);
-  if (!gs.configured()) return;
-  try {
-    last = await gs.call('result', { career: name });
-    online = true;
-  } catch (err) {
-    toast(`Chưa gửi được kết quả lên Google, web sẽ tự thử lại: ${err.message}`, 4500);
-  }
-  render();
-}
-
-// ---------------- Hiển thị ----------------
-function render() {
-  if (!root) return;
-  renderGuess();
-  if (step === 'drum') renderDrumNote();
-  if (step === 'reveal') renderReveal();
-}
-
-function renderGuess() {
-  const ok = gs.configured();
-  $('.gs-baby', root).textContent = store.babyPhrase();
-  // Mã QR (vẽ lại khi đổi link)
-  const qr = $('.gs-qr', root);
-  const link = ok ? gs.url() : '';
-  if (qr.dataset.url !== link) {
-    qr.dataset.url = link;
-    qr.classList.toggle('empty', !ok);
-    qr.innerHTML = ok
-      ? (gs.qrSVG(link) || '<p>Không tạo được mã QR</p>')
-      : `<div class="gs-setup"><b>Chưa nối Google Sheet</b><span>Vào Cài đặt → "Bình chọn bằng mã QR" để bật (làm 1 lần, khoảng 5–10 phút).</span>
-         <button class="btn btn-primary btn-sm" data-gact="settings">Mở Cài đặt</button></div>`;
-  }
-  // Biểu đồ
-  const careers = store.careers();
-  const counts = (last && last.counts) || {};
-  const chart = $('.gs-chart', root);
-  const sig = careers.map((c) => c.name).join('|');
-  if (chart.dataset.sig !== sig) {
-    chart.dataset.sig = sig;
-    chart.innerHTML = careers.map((c) => `
-      <div class="gs-row" data-name="${esc(c.name)}">
-        <span class="gs-ico">${esc(c.emoji || '🎁')}</span>
-        <span class="gs-name">${esc(c.name)}</span>
-        <span class="gs-bar"><i></i></span>
-        <b class="gs-n">0</b>
-      </div>`).join('');
-  }
-  const top = Math.max(0, ...careers.map((c) => counts[c.name] || 0));
-  $$('.gs-row', chart).forEach((row) => {
-    const n = counts[row.dataset.name] || 0;
-    $('.gs-bar i', row).style.width = `${top ? Math.max(3, (n / top) * 100) : 0}%`;
-    $('.gs-n', row).textContent = n;
-    row.classList.toggle('lead', n > 0 && n === top);
-  });
-  $('.gs-total b', root).textContent = (last && last.total) || 0;
-  // Dòng "vừa đoán"
-  const recent = (last && last.recent) || [];
-  const fresh = recent.filter((r) => !seen.has(`${r.name}|${r.career}|${r.at}`));
-  recent.forEach((r) => seen.add(`${r.name}|${r.career}|${r.at}`));
-  if (fresh.length && !firstLoad) {
-    const r = fresh[0];
-    const c = careers.find((x) => x.name === r.career);
-    $('.gs-ticker', root).innerHTML = `<span class="tk">💌 <b>${esc(r.name)}</b> vừa đoán ${esc(r.career)} ${esc((c && c.emoji) || '')}</span>`;
-    if (step === 'guess') sfx.pick();
-  }
-  if (last) firstLoad = false;
-  // Trạng thái + nút khoá
-  const status = $('.gs-status', root);
-  const lockBtn = $('[data-gact="lock"]', root);
-  lockBtn.disabled = !ok;
-  lockBtn.textContent = last && last.locked ? '🔓 Mở lại bình chọn' : '🔒 Khoá bình chọn';
-  if (!ok) status.textContent = 'Chưa nối Google Sheet · vẫn công bố được nghề bé bốc';
-  else if (!online && lastError) status.textContent = `⚠️ ${lastError}`;
-  else if (!last) status.textContent = 'Đang kết nối Google Sheet…';
-  else status.textContent = last.locked ? `🔒 Đã khoá bình chọn · ${last.total} người đã đoán` : `🟢 Đang nhận phiếu · cập nhật mỗi ${POLL_MS / 1000} giây`;
-}
-
-function renderDrum() {
-  const careers = store.careers();
-  $('.drum-ring', root).innerHTML = careers.map((c, i) => `<span style="animation-delay:${(i * 0.14).toFixed(2)}s">${esc(c.emoji || '🎁')}</span>`).join('');
-  $('.drum-title', root).textContent = `${cap(store.babyPhrase())} đang bốc đồ…`;
-  $('.drum-grid', root).innerHTML = careers.map((c) => `
-    <button class="drum-opt" data-career="${esc(c.name)}"><span class="em">${esc(c.emoji || '🎁')}</span>${esc(c.name)}</button>`).join('');
-  renderDrumNote();
-}
-function renderDrumNote() {
-  $('.drum-note', root).textContent = !gs.configured() ? '' : last && last.locked ? '🔒 Đã khoá bình chọn' : 'Đang khoá bình chọn…';
-}
-
-function renderReveal() {
-  const name = store.getState().pick.career;
-  if (!name) return;
-  const c = store.careers().find((x) => x.name === name) || { name, emoji: '', key: 'generic' };
-  const kid = $('.rv-kid', root);
-  const sig = `${c.key}|${store.settings().babyGender}`;
-  if (kid.dataset.sig !== sig) {
-    kid.dataset.sig = sig;
-    kid.innerHTML = kidSVG(c.key, store.settings().babyGender === 'boy' ? 'boy' : 'girl', '100%', '100%', true);
-  }
-  $('.rv-kicker', root).textContent = `${cap(store.babyPhrase())} đã bốc được`;
-  $('.rv-career', root).textContent = `${c.name}${c.emoji ? ` ${c.emoji}` : ''}`;
-  const stat = $('.rv-stat', root);
-  const names = $('.rv-names', root);
-  if (!gs.configured()) { stat.textContent = 'Chúc mừng bé! 🎉'; names.innerHTML = ''; return; }
-  if (!last || last.result !== name) { stat.textContent = 'Đang đếm người đoán đúng…'; names.innerHTML = ''; return; }
-  const n = last.correct.length;
-  stat.innerHTML = n
-    ? `🎉 <b>${n}</b> / ${last.total} người đoán đúng!`
-    : last.total ? `Chưa ai đoán đúng, ${esc(store.babyPhrase())} thật bất ngờ! 😄` : 'Chưa có ai tham gia đoán.';
-  const MAX = 24;
-  names.innerHTML = last.correct.slice(0, MAX).map((x) => `<span class="chip">${esc(x)}</span>`).join('')
-    + (n > MAX ? `<span class="chip more">+${n - MAX} người nữa</span>` : '');
-}
-return { mount, open, leave, onEsc };
-})();
-
 // ===== js/zip.js =====
 __m['zip'] = (() => {
 // Tạo file .zip đơn giản (không nén — ảnh JPG vốn đã nén sẵn). Không cần thư viện ngoài.
@@ -2298,76 +2201,73 @@ return { makeZip };
 
 // ===== js/game1.js =====
 __m['game1'] = (() => {
-// Game 1 — "Con của tương lai": Thẻ ước mơ (không cần webcam)
-// Bé chọn nghề → MC gõ tên, chọn bé trai/bé gái → lật thẻ có hình bé mặc đồ nghề đó.
+// Game 1 — "Con của tương lai": Bé Linh chọn nghề gì?
+// Khách quét mã QR (Google Form) đoán nghề. Chủ tiệc bấm 1 nút: vòng sáng chạy quanh các ô nghề,
+// chậm dần rồi dừng ở nghề tương lai của bé (ngẫu nhiên) → công bố + người đoán đúng → lưu thẻ kỷ niệm.
 const store = __m['storage'];
 const { sfx } = __m['audio'];
-const { careerCardSVG, kidSVG, frameSVG, svgToImage } = __m['art'];
+const { kidSVG, frameSVG, svgToImage } = __m['art'];
 const { addPhoto, allPhotos, deletePhoto, countPhotos } = __m['db'];
 const { makeZip } = __m['zip'];
-const { $, $$, el, esc, toast, download, sleep } = __m['ui'];
-const guess = __m['guess'];
+const form = __m['form'];
+const { $, $$, el, esc, toast, download, sleep, randInt } = __m['ui'];
 
 const W = 1600, H = 1200;
+const POLL_MS = 8000;
 
 let root;
-let career = null;         // { name, emoji, key, slug }
-let kidName = '';
-let gender = 'boy';
-let genderTouched = false; // MC tự bấm Bé trai/Bé gái trong lần mở hộp tên này
-let renaming = false;      // hộp tên đang mở để sửa tên của thẻ đã lật
+let active = false;
+let spinning = false;
+let pollTimer = 0;
+let votes = null;          // { votes: [{ name, career }], total } đọc từ Google Sheet
+let voteError = '';
+let result = null;         // nghề vừa gacha ra { name, emoji, key }
+let saved = false;
 let frameImg = null;
-let renderSeq = 0;         // tăng mỗi lần lật thẻ mới → lần lật cũ đang chạy dở tự dừng
-let saving = false;
-let lastBlob = null, lastUrl = null;
 let albumUrls = [];
 let photos = [];
 // slideshow
 let ssIdx = 0, ssTimer = 0, ssPaused = false, ssFront = 0;
+
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const babyGender = () => (store.settings().babyGender === 'boy' ? 'boy' : 'girl');
 
 function init(section) {
   root = section;
   root.innerHTML = '';
   root.appendChild(el(`
     <div class="g1">
-      <div class="g1-step" data-step="pick">
-        <div class="g1-head">
-          <div>
-            <h2 class="screen-title">Con của tương lai</h2>
-            <p class="screen-sub">Bé thích làm nghề gì nào? Chọn một thẻ nhé!</p>
+      <div class="g1-step g1-main" data-step="main">
+        <aside class="g1-side">
+          <h2 class="screen-title">Con của tương lai</h2>
+          <div class="qr-card">
+            <p class="qr-title">Quét mã đoán xem<br><b class="qr-baby"></b> sẽ làm nghề gì!</p>
+            <div class="qr-box"></div>
+            <p class="qr-link"></p>
+            <p class="qr-count"></p>
           </div>
-          <div class="g1-actions">
-            <button class="btn btn-ghost" data-act="album">
-              <svg viewBox="0 0 24 24" class="ico"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 8l1.5 3 3.3.5-2.4 2.3.6 3.2-3-1.6-3 1.6.6-3.2-2.4-2.3 3.3-.5z"/></svg>
-              Album thẻ · <b class="album-count">0</b>
-            </button>
-            <button class="btn btn-primary" data-act="guess">🔮 Đoán bé bốc gì</button>
-          </div>
-        </div>
-        <div class="career-grid"></div>
+          <button class="btn btn-primary btn-lg gacha-btn" data-act="gacha" data-primary>🎁 <span class="gacha-label"></span></button>
+          <button class="btn btn-ghost btn-sm album-btn" data-act="album">
+            <svg viewBox="0 0 24 24" class="ico"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 8l1.5 3 3.3.5-2.4 2.3.6 3.2-3-1.6-3 1.6.6-3.2-2.4-2.3 3.3-.5z"/></svg>
+            Album thẻ · <b class="album-count">0</b>
+          </button>
+        </aside>
+        <div class="job-grid"></div>
       </div>
 
-      <div class="g1-step" data-step="card" hidden>
-        <div class="stage"><div class="frame-box flip-box">
-          <div class="flip">
-            <div class="flip-face flip-back">
-              <div class="back-inner">
-                <svg viewBox="0 0 100 100" class="back-star"><path d="M50 6l12.9 26.2 28.9 4.2-20.9 20.4 4.9 28.8L50 72 24.2 85.6l4.9-28.8L8.2 36.4l28.9-4.2z"/></svg>
-                <p class="back-title">Thẻ ước mơ</p>
-                <p class="back-sub">Mai này con sẽ là…</p>
-              </div>
+      <div class="g1-step g1-reveal" data-step="reveal" hidden>
+        <div class="rv-wrap">
+          <div class="rv-kid"></div>
+          <div class="rv-info">
+            <p class="rv-kicker"></p>
+            <h2 class="rv-career"></h2>
+            <p class="rv-stat"></p>
+            <div class="rv-names"></div>
+            <div class="rv-actions">
+              <button class="btn btn-primary btn-lg" data-act="save">💾 Lưu thẻ kỷ niệm</button>
+              <button class="btn btn-ghost" data-act="back">↻ Quay lại</button>
             </div>
-            <div class="flip-face flip-front"><img class="card-img" alt="Thẻ ước mơ"></div>
           </div>
-        </div></div>
-        <div class="g1-bar">
-          <button class="btn btn-ghost" data-act="back-pick">
-            <svg viewBox="0 0 24 24" class="ico"><path d="M15 5l-7 7 7 7"/></svg> Đổi nghề
-          </button>
-          <button class="g1-who" data-act="rename" title="Đổi tên bé"></button>
-          <button class="btn btn-primary btn-lg" data-act="keep" data-primary disabled>
-            <svg viewBox="0 0 24 24" class="ico"><path d="M5 12l5 5 9-10"/></svg> Lưu thẻ
-          </button>
         </div>
       </div>
 
@@ -2378,8 +2278,8 @@ function init(section) {
             <p class="screen-sub album-sub"></p>
           </div>
           <div class="g1-actions">
-            <button class="btn btn-ghost" data-act="back-pick">
-              <svg viewBox="0 0 24 24" class="ico"><path d="M15 5l-7 7 7 7"/></svg> Làm thẻ tiếp
+            <button class="btn btn-ghost" data-act="back">
+              <svg viewBox="0 0 24 24" class="ico"><path d="M15 5l-7 7 7 7"/></svg> Quay lại
             </button>
             <button class="btn btn-ghost" data-act="zip">
               <svg viewBox="0 0 24 24" class="ico"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg> Tải cả bộ
@@ -2390,23 +2290,6 @@ function init(section) {
           </div>
         </div>
         <div class="album-grid"></div>
-      </div>
-
-      <div class="modal" data-modal="name" hidden>
-        <div class="modal-card">
-          <h3>Bé tên là gì nhỉ?</h3>
-          <p class="modal-sub">MC gõ tên bé hoặc chọn bên dưới. Có thể bỏ qua.</p>
-          <div class="gender-row">
-            <button class="chip gender-chip" data-gender="boy">👦 Bé trai</button>
-            <button class="chip gender-chip" data-gender="girl">👧 Bé gái</button>
-          </div>
-          <input class="text-input name-field" maxlength="24" placeholder="Tên bé…" autocomplete="off">
-          <div class="chips name-chips" style="margin-top:16px"></div>
-          <div class="modal-actions">
-            <button class="btn btn-ghost" data-act="name-skip">Bỏ qua</button>
-            <button class="btn btn-primary" data-act="name-ok" data-primary>Lật thẻ</button>
-          </div>
-        </div>
       </div>
 
       <div class="slideshow" hidden>
@@ -2421,214 +2304,248 @@ function init(section) {
       </div>
     </div>`));
 
-  guess.mount($('.g1', root), { showStep, sparkles, makeBabyCard });
   root.addEventListener('click', onClick);
-  const nameField = $('.name-field', root);
-  nameField.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); confirmName(nameField.value); }
-  });
-  window.addEventListener('resize', fitStages);
-
   svgToImage(frameSVG()).then((img) => { frameImg = img; });
 }
 
 function enter() {
-  renderCareers();
-  showStep('pick');
+  active = true;
+  root.querySelector('.g1-main').classList.remove('spinning');
+  $$('.job', root).forEach((t) => t.classList.remove('lit', 'win'));
+  renderMain();
+  showStep('main');
   refreshCount();
+  poll();
 }
 
 function leave() {
-  guess.leave();
-  resetFlip();
+  active = false;
+  spinning = false;
+  clearTimeout(pollTimer);
   closeSlideshow();
-  closeName();
 }
 
 function onEsc() {
   if (!$('.slideshow', root).hidden) { closeSlideshow(); return true; }
-  if (guess.onEsc()) return true;
-  if (!$('[data-modal="name"]', root).hidden) {
-    // Đang sửa tên → Esc chỉ đóng hộp, giữ tên cũ. Lần đầu → Esc = bỏ qua tên.
-    if (renaming) closeName(); else confirmName('');
-    return true;
-  }
-  return false;
+  if (spinning) return true;                         // đang quay thì không thoát ngang
+  if (!$('[data-step="main"]', root).hidden) return false;
+  backToMain();
+  return true;
 }
 
 // ---------------------------------------------------------
 function onClick(e) {
-  const card = e.target.closest('.career-card');
-  if (card) { pickCareer(Number(card.dataset.idx)); return; }
-  const g = e.target.closest('.gender-chip');
-  if (g) { setGender(g.dataset.gender); genderTouched = true; return; }
-  const chip = e.target.closest('.name-chips .chip');
-  if (chip) { confirmName(chip.dataset.name); return; }
   const btn = e.target.closest('[data-act]');
-  if (!btn) return;
-  const act = btn.dataset.act;
-  const actions = {
+  if (!btn || btn.disabled) return;
+  ({
+    gacha,
     album: openAlbum,
-    guess: () => guess.open(),
-    'back-pick': () => { resetFlip(); showStep('pick'); refreshCount(); },
-    rename: () => openName(true),
-    keep,
+    back: backToMain,
+    save: saveCard,
     zip: downloadAll,
     slideshow: openSlideshow,
-    'name-skip': () => (renaming ? closeName() : confirmName('')),
-    'name-ok': () => confirmName($('.name-field', root).value),
     'ss-prev': () => ssGo(ssIdx - 1),
     'ss-next': () => ssGo(ssIdx + 1),
     'ss-pause': toggleSsPause,
     'ss-close': closeSlideshow,
     'dl-one': () => downloadOne(Number(btn.dataset.id)),
     'del-one': () => removeOne(Number(btn.dataset.id)),
-  };
-  actions[act]?.();
+  })[btn.dataset.act]?.();
 }
 
 function showStep(name) {
   $$('.g1-step', root).forEach((s) => { s.hidden = s.dataset.step !== name; });
-  requestAnimationFrame(fitStages);
 }
 
-// Giữ khung 4:3 vừa khít vùng hiển thị
-function fitStages() {
-  $$('.stage', root).forEach((stage) => {
-    const box = $('.frame-box', stage);
-    const sw = stage.clientWidth, sh = stage.clientHeight;
-    if (!sw || !sh) return;
-    let w = sw, h = (sw * 3) / 4;
-    if (h > sh) { h = sh; w = (sh * 4) / 3; }
-    box.style.width = `${w}px`;
-    box.style.height = `${h}px`;
+function backToMain() {
+  $$('.job', root).forEach((t) => t.classList.remove('lit', 'win'));
+  showStep('main');
+  refreshCount();
+}
+
+// ---------------- Màn chính: QR + lưới nghề ----------------
+const gridCols = (n) => (n <= 4 ? n : n <= 6 ? 3 : n <= 16 ? 4 : n <= 25 ? 5 : 6);
+
+function renderMain() {
+  const phrase = store.babyPhrase();
+  $('.qr-baby', root).textContent = phrase;
+  $('.gacha-label', root).textContent = `${cap(phrase)} chọn nghề gì?`;
+  // Mã QR tới Google Form
+  const box = $('.qr-box', root);
+  const link = form.hasForm() ? form.formUrl() : '';
+  if (box.dataset.url !== link) {
+    box.dataset.url = link;
+    box.classList.toggle('empty', !link);
+    box.innerHTML = link
+      ? (form.qrSVG(link) || '<p>Không tạo được mã QR</p>')
+      : '<div class="qr-empty"><b>Chưa có link Google Form</b><span>Vào Cài đặt ⚙ → "Google Form (Game 1)" để dán link.</span></div>';
+  }
+  $('.qr-link', root).textContent = link.replace(/^https?:\/\//, '');
+  // Lưới nghề: mỗi ô là bé mặc đồ nghề đó
+  const list = store.careers();
+  const grid = $('.job-grid', root);
+  const sig = `${list.map((c) => c.name).join('|')}#${babyGender()}`;
+  if (grid.dataset.sig !== sig) {
+    grid.dataset.sig = sig;
+    const cols = gridCols(list.length);
+    grid.style.setProperty('--cols', cols);
+    grid.style.setProperty('--rows', Math.max(1, Math.ceil(list.length / cols)));
+    grid.innerHTML = list.length ? list.map((c, i) => `
+      <div class="job" data-i="${i}" data-name="${esc(c.name)}">
+        <span class="job-votes" hidden></span>
+        <div class="job-art">${kidSVG(c.key, babyGender(), '100%', '100%', true)}</div>
+        <b class="job-name"><span class="em">${esc(c.emoji)}</span> ${esc(c.name)}</b>
+      </div>`).join('')
+      : '<p class="placeholder">Chưa có nghề nào. Vào Cài đặt để thêm danh sách nghề.</p>';
+  }
+  $('[data-act="gacha"]', root).disabled = !list.length || spinning;
+  renderVotes();
+}
+
+// Số phiếu khách đoán trên từng ô + tổng
+function renderVotes() {
+  const count = $('.qr-count', root);
+  if (!form.hasSheet()) { count.textContent = ''; $$('.job-votes', root).forEach((b) => { b.hidden = true; }); return; }
+  if (!votes) { count.textContent = voteError ? `⚠️ ${voteError}` : 'Đang đọc phiếu…'; return; }
+  count.textContent = `🗳️ ${votes.total} người đã đoán${voteError ? ' · ⚠️ mất kết nối, đang thử lại' : ''}`;
+  const per = {};
+  votes.votes.forEach((v) => { per[v.career] = (per[v.career] || 0) + 1; });
+  const top = Math.max(0, ...Object.values(per));
+  $$('.job', root).forEach((t) => {
+    const n = per[t.dataset.name] || 0;
+    const b = $('.job-votes', t);
+    b.hidden = !n;
+    b.textContent = n === top && n > 0 ? `👑 ${n}` : `${n}`;
+    t.classList.toggle('lead', n > 0 && n === top);
   });
 }
 
-// ---------------- Chọn nghề ----------------
-function renderCareers() {
-  const list = store.careers();
-  const grid = $('.career-grid', root);
-  grid.style.setProperty('--cols', list.length <= 6 ? 3 : 4);
-  grid.innerHTML = list.length ? list.map((c, i) => `
-    <button class="career-card" data-idx="${i}">
-      <div class="art">${careerCardSVG(c.key, i)}</div>
-      <div class="label">${esc(c.name)} <span class="emoji">${esc(c.emoji)}</span></div>
-    </button>`).join('')
-    : '<p class="placeholder">Chưa có nghề nào. Vào Cài đặt để thêm danh sách nghề.</p>';
-}
-
-// Từ màn công bố "Bé bốc đồ": tạo thẻ ước mơ cho chính bé thôi nôi với nghề bé vừa bốc
-function makeBabyCard(careerName) {
-  const c = store.careers().find((x) => x.name === careerName);
-  if (!c) { showStep('pick'); return; }
-  career = c;
-  kidName = store.babyName();
-  setGender(store.settings().babyGender === 'boy' ? 'boy' : 'girl');
-  updateWho();
-  showStep('card');
-  reveal();
-}
-
-function pickCareer(idx) {
-  career = store.careers()[idx];
-  if (!career) return;
-  sfx.pick();
-  kidName = '';
-  resetFlip();
-  updateWho();
-  showStep('card');
-  openName(false);
-}
-
-// ---------------- Tên bé ----------------
-function setGender(g) {
-  gender = g === 'girl' ? 'girl' : 'boy';
-  $$('.gender-chip', root).forEach((c) => c.classList.toggle('selected', c.dataset.gender === gender));
-}
-function openName(isRename) {
-  renaming = !!isRename;
-  genderTouched = false;
-  const modal = $('[data-modal="name"]', root);
-  const field = $('.name-field', root);
-  field.value = renaming ? kidName : '';
-  setGender(gender);
-  $('[data-act="name-skip"]', root).textContent = renaming ? 'Huỷ' : 'Bỏ qua';
-  $('.name-chips', root).innerHTML = store.kidInfo()
-    .map((k) => `<button class="chip" data-name="${esc(k.name)}">${esc(k.name)}</button>`).join('');
-  modal.hidden = false;
-  setTimeout(() => field.focus(), 60);
-}
-function closeName() {
-  const m = root && $('[data-modal="name"]', root);
-  if (!m) return;
-  $('.name-field', root).blur();   // để phím Space hoạt động ngay sau khi đóng
-  m.hidden = true;
-  renaming = false;
-}
-function confirmName(name) {
-  let n = (name || '').trim();
-  // Tên có trong danh sách → dùng đúng cách viết trong danh sách ("bin" → "Bin")
-  // và tự chọn hình bé trai/bé gái, trừ khi MC vừa tự bấm chọn.
-  const known = n && store.kidInfo().find((k) => store.normalize(k.name) === store.normalize(n));
-  if (known) {
-    n = known.name;
-    if (known.gender && !genderTouched) setGender(known.gender);
+async function poll() {
+  clearTimeout(pollTimer);
+  if (!active) return;
+  if (form.hasSheet()) {
+    try {
+      votes = await form.readVotes();
+      voteError = '';
+    } catch (err) {
+      voteError = err.message;
+    }
+    if (!active) return;
+    renderVotes();
+    if (!$('[data-step="reveal"]', root).hidden) renderRevealStats();
   }
-  kidName = n;
-  closeName();
-  updateWho();
-  reveal();
-}
-function updateWho() {
-  const who = $('.g1-who', root);
-  who.innerHTML = `<span>${kidName ? esc(kidName) : 'Chưa có tên'}</span> · ${esc(career?.name || '')} ${esc(career?.emoji || '')}
-    <svg viewBox="0 0 24 24" class="ico"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>`;
+  pollTimer = setTimeout(poll, POLL_MS);
 }
 
-// ---------------- Lật thẻ ----------------
-// Úp thẻ lại ngay (không chạy hiệu ứng lật ngược) và huỷ lần lật đang chạy dở
-function resetFlip() {
-  if (!root) return;
-  renderSeq++;
-  const flip = $('.flip', root);
-  flip.style.transition = 'none';
-  flip.classList.remove('flipped');
-  void flip.offsetWidth;
-  flip.style.transition = '';
-  $('.card-img', root).removeAttribute('src');
-  $('[data-act="keep"]', root).disabled = true;
-  lastBlob = null;
+// ---------------- Gacha: vòng sáng chạy quanh các ô ----------------
+// Thứ tự chạy hình chữ chi: hàng 1 trái→phải, hàng 2 phải→trái…
+function snakeOrder(n, cols) {
+  const order = [];
+  for (let r = 0; r * cols < n; r++) {
+    const row = [];
+    for (let c = 0; c < cols && r * cols + c < n; c++) row.push(r * cols + c);
+    order.push(...(r % 2 ? row.reverse() : row));
+  }
+  return order;
 }
 
-async function reveal() {
-  if (!career) return;
-  resetFlip();
-  const seq = renderSeq;
-  let blob;
-  try {
-    blob = await renderCard();
-  } catch (err) {
-    console.error(err);
-    if (seq === renderSeq) toast('Chưa vẽ được thẻ. Bấm vào tên bé ở dưới để thử lại nhé', 3500);
+async function gacha() {
+  if (spinning) return;
+  const list = store.careers();
+  const tiles = $$('.job', root);
+  if (!tiles.length) return;
+  spinning = true;
+  const btn = $('[data-act="gacha"]', root);
+  btn.disabled = true;
+  tiles.forEach((t) => t.classList.remove('lit', 'win'));
+  root.querySelector('.g1-main').classList.add('spinning');
+
+  const n = tiles.length;
+  const order = snakeOrder(n, gridCols(n));
+  const target = randInt(n);                     // nghề tương lai: ngẫu nhiên (crypto)
+  let pos = randInt(n);
+  const rounds = Math.max(3, Math.ceil(40 / n));
+  const steps = rounds * n + ((order.indexOf(target) - pos + n) % n);
+  let prev = null;
+  for (let i = 1; i <= steps; i++) {
+    pos = (pos + 1) % n;
+    const tile = tiles[order[pos]];
+    if (prev) prev.classList.remove('lit');
+    tile.classList.add('lit');
+    prev = tile;
+    sfx.blip();
+    const t = i / steps;
+    await sleep(38 + 420 * t * t * t);         // nhanh rồi chậm dần (~6–7 giây)
+    if (!active) { spinning = false; return; }
+  }
+  const win = tiles[target];
+  win.classList.remove('lit');
+  win.classList.add('win');
+  sfx.ting();
+  sparkles(win);
+  result = list[target];
+  saved = false;
+  store.update((s) => { s.pick = { career: result.name, at: Date.now() }; });
+  await sleep(1600);
+  root.querySelector('.g1-main').classList.remove('spinning');
+  spinning = false;
+  btn.disabled = false;
+  if (!active) return;
+  showReveal();
+}
+
+// ---------------- Công bố ----------------
+function showReveal() {
+  showStep('reveal');
+  const c = result;
+  $('.rv-kid', root).innerHTML = kidSVG(c.key, babyGender(), '100%', '100%', true);
+  $('.rv-kicker', root).textContent = `Mai này ${store.babyPhrase()} sẽ là`;
+  $('.rv-career', root).textContent = `${c.name}${c.emoji ? ` ${c.emoji}` : ''}`;
+  const save = $('[data-act="save"]', root);
+  save.disabled = false;
+  save.textContent = '💾 Lưu thẻ kỷ niệm';
+  renderRevealStats();
+  sfx.bloom();
+  setTimeout(() => { sfx.sparkle(); sparkles($('.rv-kid', root)); }, 600);
+}
+
+function renderRevealStats() {
+  const stat = $('.rv-stat', root);
+  const names = $('.rv-names', root);
+  if (!result) return;
+  if (!form.hasSheet() || !votes) {
+    stat.textContent = form.hasSheet() ? 'Đang đếm người đoán đúng…' : `Chúc mừng ${store.babyPhrase()}! 🎉`;
+    names.innerHTML = '';
     return;
   }
-  if (seq !== renderSeq) return;      // MC đã đổi tên/nghề trong lúc vẽ
-  if (lastUrl) URL.revokeObjectURL(lastUrl);
-  lastUrl = URL.createObjectURL(blob);
-  const img = $('.card-img', root);
-  img.src = lastUrl;
-  await img.decode().catch(() => {});
-  await sleep(450);
-  if (seq !== renderSeq) return;
-  sfx.bloom();
-  $('.flip', root).classList.add('flipped');
-  await sleep(900);
-  if (seq !== renderSeq) return;
-  sfx.sparkle();
-  sparkles($('.flip-box', root));
-  lastBlob = blob;                    // chỉ cho lưu khi thẻ đã lật xong
-  $('[data-act="keep"]', root).disabled = false;
+  const right = votes.votes.filter((v) => v.career === result.name);
+  const n = right.length;
+  stat.innerHTML = n
+    ? `🎉 <b>${n}</b> / ${votes.total} người đoán đúng!`
+    : votes.total ? `Chưa ai đoán đúng, ${esc(store.babyPhrase())} thật bất ngờ! 😄` : 'Chưa có ai tham gia đoán.';
+  const MAX = 24;
+  const list = right.map((v) => v.name || 'Khách');
+  names.innerHTML = list.slice(0, MAX).map((x) => `<span class="chip">${esc(x)}</span>`).join('')
+    + (n > MAX ? `<span class="chip more">+${n - MAX} người nữa</span>` : '');
+}
+
+async function saveCard() {
+  if (!result || saved) return;
+  const btn = $('[data-act="save"]', root);
+  btn.disabled = true;
+  try {
+    const blob = await renderCard({ career: result, gender: babyGender(), name: store.babyName() });
+    await addPhoto({ blob, name: store.babyName(), career: result.name, emoji: result.emoji || '', ts: Date.now() });
+    saved = true;
+    btn.textContent = '✓ Đã lưu vào album';
+    sfx.sparkle();
+    toast('Đã lưu thẻ vào album ✨');
+    refreshCount();
+  } catch (err) {
+    console.error(err);
+    btn.disabled = false;
+    toast('Chưa lưu được thẻ, thử bấm lần nữa nhé', 3500);
+  }
 }
 
 function sparkles(box) {
@@ -2648,7 +2565,7 @@ function sparkles(box) {
   }
 }
 
-// ---------------- Vẽ thẻ 1600×1200 ----------------
+// ---------------- Vẽ thẻ kỷ niệm 1600×1200 ----------------
 function fitFont(c, text, weight, family, size, maxW, min) {
   c.font = `${weight} ${size}px ${family}`;
   while (c.measureText(text).width > maxW && size > min) {
@@ -2658,12 +2575,11 @@ function fitFont(c, text, weight, family, size, maxW, min) {
   return size;
 }
 
-async function renderCard() {
-  const name = kidName || 'bé yêu';
+async function renderCard({ career, gender, name }) {
   const job = `là ${career.name}${career.emoji ? ' ' + career.emoji : ''}`;
   const footer = `Thôi nôi ${store.babyPhrase()} · Giáng sinh ${new Date().getFullYear()}`;
   const [kid] = await Promise.all([
-    svgToImage(kidSVG(career.key, gender, 460, 540)),
+    svgToImage(kidSVG(career.key, gender, 460, 540, true)),
     // Nạp đủ nét chữ tiếng Việt (ư, ơ, ố…) cho đúng các chữ sắp vẽ, tránh canvas vẽ bằng font dự phòng
     document.fonts.load('700 100px "Dancing Script"', name + job).catch(() => {}),
     document.fonts.load('600 40px "Be Vietnam Pro"', `MAI NÀY ${footer}`).catch(() => {}),
@@ -2742,30 +2658,6 @@ async function renderCard() {
   return new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.92));
 }
 
-async function keep() {
-  if (!lastBlob || saving) return;    // chặn bấm 2 lần liền → lưu trùng
-  saving = true;
-  const btn = $('[data-act="keep"]', root);
-  btn.disabled = true;
-  const blob = lastBlob;
-  lastBlob = null;
-  try {
-    await addPhoto({ blob, name: kidName, career: career?.name || '', emoji: career?.emoji || '', ts: Date.now() });
-    sfx.sparkle();
-    toast('Đã lưu thẻ vào album ✨');
-    resetFlip();
-    showStep('pick');
-    refreshCount();
-  } catch (err) {
-    console.error(err);
-    lastBlob = blob;
-    btn.disabled = false;
-    toast('Chưa lưu được thẻ, thử bấm Lưu thẻ lần nữa nhé', 3500);
-  } finally {
-    saving = false;
-  }
-}
-
 async function refreshCount() {
   try { $('.album-count', root).textContent = await countPhotos(); } catch { /* IndexedDB lỗi */ }
 }
@@ -2784,7 +2676,7 @@ async function loadPhotos() {
 async function openAlbum() {
   showStep('album');
   await loadPhotos();
-  $('.album-sub', root).textContent = photos.length ? `${photos.length} thẻ ước mơ` : 'Chưa có thẻ nào, làm thẻ đầu tiên nhé!';
+  $('.album-sub', root).textContent = photos.length ? `${photos.length} thẻ kỷ niệm` : 'Chưa có thẻ nào. Gacha nghề cho bé rồi bấm "Lưu thẻ kỷ niệm" nhé!';
   $('[data-act="slideshow"]', root).disabled = !photos.length;
   $('[data-act="zip"]', root).disabled = !photos.length;
   $('.album-grid', root).innerHTML = photos.map((p, i) => `

@@ -10,14 +10,21 @@ const SAMPLE_GUESTS = [
   'Anh Tuấn | Bàn 7', 'Chị Ngọc | Bàn 7', 'Chú Phát | Bàn 8', 'Cô Vy | Bàn 8',
 ];
 
+const OLD_CAREERS = [
+  'Bác sĩ | 🩺', 'Phi hành gia | 🚀', 'Đầu bếp | 🍳', 'Lính cứu hỏa | 🚒',
+  'Họa sĩ | 🎨', 'Ca sĩ | 🎤', 'Cảnh sát | 👮', 'Giáo viên | 📚',
+].join('\n');
+
 export const SAMPLE = {
-  babyName: 'Na',
-  babyGender: 'girl',          // bé thôi nôi là bé gái / bé trai (hình trên thẻ ước mơ của bé)
-  voteUrl: '',                 // link ứng dụng web Google Apps Script (bình chọn QR, Game 1)
-  ownerPin: '',                // mã PIN chủ tiệc (tự tạo lần đầu)
+  babyName: 'Linh',
+  babyGender: 'girl',          // bé thôi nôi là bé gái / bé trai (hình trong Game 1)
+  formUrl: '',                 // link Google Form để khách đoán nghề (tạo mã QR)
+  sheetUrl: '',                // link Google Sheet câu trả lời của Form (hiện số phiếu trên máy chiếu)
   careers: [
     'Bác sĩ | 🩺', 'Phi hành gia | 🚀', 'Đầu bếp | 🍳', 'Lính cứu hỏa | 🚒',
     'Họa sĩ | 🎨', 'Ca sĩ | 🎤', 'Cảnh sát | 👮', 'Giáo viên | 📚',
+    'Lập trình viên | 💻', 'Phi công | ✈️', 'Nhà khoa học | 🔬', 'Kỹ sư xây dựng | 👷',
+    'Doanh nhân | 💼', 'Cầu thủ bóng đá | ⚽', 'Luật sư | ⚖️', 'Kiến trúc sư | 📐',
   ].join('\n'),
   kids: [
     'Bin | trai', 'Bống | gái', 'Cà Rốt | trai', 'Su Su | gái', 'Mít | trai', 'Gạo | gái',
@@ -38,10 +45,9 @@ function freshState() {
     musicOn: false,
     tree: { items: [], lit: false },
     oven: { winners: [], absent: [] },
-    pick: { career: '', at: 0 },          // nghề bé thôi nôi bốc được (Game 1 · Đoán bé bốc gì)
+    pick: { career: '', at: 0 },          // nghề gacha ra cho bé thôi nôi (Game 1)
   };
 }
-const newPin = () => String(1000 + Math.floor(Math.random() * 9000));
 
 function load() {
   try {
@@ -65,10 +71,15 @@ function load() {
 
 let state = load();
 const listeners = new Set();
-// Mã PIN chủ tiệc tạo một lần rồi giữ nguyên (phải khớp với mã đã dán vào Google)
-if (!state.settings.ownerPin) {
-  state.settings.ownerPin = newPin();
-  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* bỏ qua */ }
+// Máy còn giữ dữ liệu mẫu cũ (8 nghề, bé Na) → chuyển sang mẫu mới (16 nghề, bé Linh).
+// Danh sách người dùng đã tự sửa thì giữ nguyên.
+{
+  const s = state.settings;
+  let changed = false;
+  if (s.careers === OLD_CAREERS) { s.careers = SAMPLE.careers; changed = true; }
+  if (s.babyName === 'Na') { s.babyName = SAMPLE.babyName; changed = true; }
+  ['voteUrl', 'ownerPin', 'faceTracking'].forEach((k) => { if (k in s) { delete s[k]; changed = true; } });
+  if (changed) { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* bỏ qua */ } }
 }
 
 export const getState = () => state;
@@ -84,9 +95,9 @@ export function onChange(fn) { listeners.add(fn); return () => listeners.delete(
 
 export function resetTree() { update((s) => { s.tree = { items: [], lit: false }; }); }
 export function resetOven() { update((s) => { s.oven = { winners: [], absent: [] }; }); }
-// Khôi phục danh sách mẫu nhưng giữ nguyên phần kết nối Google (link + PIN)
+// Khôi phục danh sách mẫu nhưng giữ nguyên link Google Form / Sheet
 export function resetSettingsToSample() {
-  update((s) => { s.settings = { ...SAMPLE, voteUrl: s.settings.voteUrl, ownerPin: s.settings.ownerPin }; });
+  update((s) => { s.settings = { ...SAMPLE, formUrl: s.settings.formUrl, sheetUrl: s.settings.sheetUrl }; });
 }
 export function resetPick() { update((s) => { s.pick = { career: '', at: 0 }; }); }
 
@@ -104,7 +115,6 @@ export function importJSON(text) {
     oven: { ...base.oven, ...(data.oven || {}) },
     pick: { ...base.pick, ...(data.pick || {}) },
   };
-  if (!state.settings.ownerPin) state.settings.ownerPin = newPin();
   save();
 }
 
@@ -120,9 +130,18 @@ export function slug(str) {
   return normalize(str).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'anh';
 }
 
+// Thứ tự quan trọng: cụm cụ thể đứng trước ("kỹ sư phần mềm" là lập trình viên, không phải kỹ sư xây dựng)
 const CAREER_KEYS = [
+  ['lap trinh', 'coder'], ['phan mem', 'coder'], ['cong nghe thong tin', 'coder'], ['coder', 'coder'], ['developer', 'coder'],
+  ['phi cong', 'pilot'], ['tiep vien', 'pilot'],
+  ['khoa hoc', 'scientist'], ['nghien cuu', 'scientist'],
+  ['kien truc', 'architect'],
+  ['ky su', 'engineer'], ['xay dung', 'engineer'],
+  ['doanh nhan', 'business'], ['kinh doanh', 'business'], ['giam doc', 'business'], ['ngan hang', 'business'],
+  ['cau thu', 'football'], ['bong da', 'football'], ['van dong vien', 'football'], ['the thao', 'football'],
+  ['luat su', 'lawyer'], ['tham phan', 'lawyer'],
   ['bac si', 'doctor'], ['y ta', 'doctor'], ['nha si', 'doctor'],
-  ['phi hanh gia', 'astronaut'], ['phi cong', 'astronaut'],
+  ['phi hanh gia', 'astronaut'],
   ['dau bep', 'chef'], ['tho lam banh', 'chef'],
   ['cuu hoa', 'firefighter'],
   ['hoa si', 'painter'],

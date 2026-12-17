@@ -26,7 +26,8 @@ Concept: **ấm cúng – vui – không ồn ào**. Tông đỏ – xanh lá Gi
 | 8 | Phong cách "cute" (sticker, sổ tay, chữ tròn) giữ nguyên bảng màu đỏ – xanh lá | 🟡 Trang chính xong · chờ duyệt để làm Game 1, 2, 3 + Cài đặt |
 | 9 | Sửa lỗi logic lần 2 (vừa màn hình laptop, tên dài/trống, nút nhạc, phím Space, khay Game 2) | ✅ Xong |
 | 10 | Thêm chi tiết Noel cho sinh động (trang chính) | ✅ Xong |
-| 11 | Game 1: mã QR cho khách đoán nghề bé bốc + Google Sheet + giao diện chủ tiệc | ✅ Xong (chờ bạn nối Google Sheet thật, README mục 7) |
+| 11 | Game 1: mã QR cho khách đoán nghề bé bốc + Google Sheet + giao diện chủ tiệc | ♻️ Thay bằng giai đoạn 12 |
+| 12 | Game 1 mới: QR Google Form + gacha vòng sáng, 16 nghề, nút "Bé Linh chọn nghề gì?", hiện số phiếu | ✅ Xong (chờ bạn tạo Google Form thật, README mục 7) |
 
 ## Nhật ký tiến độ
 
@@ -300,9 +301,46 @@ Concept: **ấm cúng – vui – không ồn ào**. Tông đỏ – xanh lá Gi
 - Cả 38 file (`index.html`, 5 file CSS, `fonts.css` + 27 font, `qrcode.js`, `app.bundle.js`, favicon) đều trả mã 200 và đúng kiểu nội dung (`text/css`, `application/javascript`, `font/woff2`, `image/svg+xml`). Dung lượng khớp bản trên máy; riêng `fonts.css` lệch 53 byte, có lẽ do khác ký tự xuống dòng (CRLF/LF).
 - Edge headless: trang chính ở 1600×900 đủ font, hình, con vật, 3 thẻ game; ở khung điện thoại 390×844 xếp một cột, không tràn ngang; Game 2 (`#tree`) mở được.
 
+### 17/12/2026 — Giai đoạn 12: Game 1 mới "Bé Linh chọn nghề gì?" ✅
+**Yêu cầu**: Game 1 đổi thành quét QR / link Google Form để khách đoán bé sẽ chọn nghề gì. Trên máy chiếu chỉ một lần bấm (chủ tiệc bấm trên laptop) để gacha nghề: vòng sáng chạy quanh các ô nghề rồi chọn ra nghề tương lai của bé. Thêm nghề phổ biến (lập trình viên…). Nút ghi "Bé Linh chọn nghề gì?".
+**Duyệt**: bỏ Thẻ ước mơ cho các bé khách; kết quả ngẫu nhiên hoàn toàn; **thử hiện số phiếu trên máy chiếu**; bỏ phần Apps Script cũ.
+**Đã làm**
+- **Màn chính Game 1**:
+  - Bên trái là mã QR tới Google Form, link ngắn và số người đã đoán. Nút to **"🎁 Bé Linh chọn nghề gì?"** (tên lấy theo Cài đặt), bấm được bằng `Space`.
+  - Bên phải là lưới **16 ô nghề**: mỗi ô là bé thôi nôi (bé gái/bé trai theo Cài đặt) mặc đồ nghề đó, góc ô có số người đoán, nghề dẫn đầu có 👑.
+- **Gacha**:
+  - Vòng sáng vàng chạy hình chữ chi qua các ô, sáng tức thì rồi tắt mờ dần để lại vệt nối đuôi, kèm tiếng "tách" nhỏ (`sfx.blip`). Nhanh rồi chậm dần trong khoảng 6–7 giây.
+  - Dừng ở một ô **ngẫu nhiên** (crypto), ô đó phát sáng nhịp chậm, có "ting" và lấp lánh. Đang quay thì nút khoá, `Esc` không thoát ngang.
+- **Công bố**: hình bé mặc đồ nghề đó, dòng "Mai này bé Linh sẽ là Lập trình viên 💻", "🎉 x / y người đoán đúng" kèm tên. Nút **Lưu thẻ kỷ niệm** (thẻ 1600×1200 như cũ, vào album) và **Quay lại**. Album và trình chiếu giữ nguyên.
+- **8 nghề mới có hình riêng**:
+  - Lập trình viên: mũ lưỡi trai "</>", áo hoodie, laptop chạy code.
+  - Phi công: mũ cánh vàng, cà vạt, máy bay.
+  - Nhà khoa học: kính bảo hộ trên trán, bình thí nghiệm.
+  - Kỹ sư xây dựng: mũ bảo hộ, áo phản quang, cờ lê.
+  - Doanh nhân: vest, cà vạt đỏ, cặp da.
+  - Cầu thủ: băng đô, áo số 10, quả bóng.
+  - Luật sư: áo choàng đen, cổ trắng, kính, cân công lý.
+  - Kiến trúc sư: áo len vàng, bút chì, kính, thước tam giác và bản vẽ.
+  - Nhận đúng nghề cả khi gõ khác đi, ví dụ "kỹ sư phần mềm" → lập trình viên, "phi công" không còn ra phi hành gia.
+- **Đọc số phiếu** (`js/form.js`): đọc Google Sheet câu trả lời của Form qua đường đọc công khai của Google (gviz, JSONP) nên chạy được cả khi mở web bằng `file://`. Tự tìm cột nghề và cột tên; khớp tên nghề bỏ qua hoa/thường, dấu và biểu tượng.
+- **Cài đặt**: mục "Google Form" gồm link Form (tạo QR), nút **Chép danh sách nghề cho Form**, link Sheet câu trả lời và nút **Kiểm tra đọc phiếu**. Bỏ mục Apps Script và nút xoá phiếu cũ.
+- **Dữ liệu mẫu**: 16 nghề, tên bé **Linh**. Máy còn giữ mẫu cũ (8 nghề, bé Na) tự chuyển sang mẫu mới; danh sách đã tự sửa thì giữ nguyên.
+- **Đã xoá**: `js/guess.js`, `js/vote.js`, `js/gas-code.js`, `tools/google-apps-script/Code.gs`, bước tạo mã Google trong `build.mjs`.
+- README mục 3 (cách chơi Game 1) và **mục 7 mới: tạo Google Form từng bước**.
+
+**Đã kiểm tra** (Edge headless, `file://`, Google Sheet giả lập trên máy trả đúng định dạng của Google):
+- Dữ liệu mẫu cũ tự chuyển sang 16 nghề, bé Linh.
+- Đọc đủ 9 phiếu, kể cả câu trả lời viết thường hoặc có biểu tượng; "Lập trình viên 👑 3".
+- Gacha bằng `Space`: vòng sáng chạy, bấm thêm lúc đang quay không làm hỏng; dừng ở một nghề → "Mai này bé Linh sẽ là Giáo viên 📚 · 1 / 9 người đoán đúng: Bác Tâm".
+- Lưu thẻ → album 1 thẻ.
+- Danh sách 3 nghề vẫn quay đúng. Chưa có link: ô QR hiện hướng dẫn.
+- Laptop 1366×657 vừa màn hình. Game 2, Game 3 vẫn chạy; không có lỗi console.
+
+**Chưa kiểm tra được**: Google Form/Sheet thật (cần tài khoản Google của bạn).
+
 ## Việc cần làm trước ngày tiệc (người dùng)
-1. Nhấp đúp `index.html` (luôn dùng cùng một trình duyệt), nhập dữ liệu thật trong Cài đặt (tên bé, danh sách các bé kèm trai/gái, khách, giải thưởng) → Xuất file sao lưu.
-2. Nối Google Sheet cho phần "Đoán xem bé bốc gì?" (README mục 7), bấm "Kiểm tra kết nối", lấy 1–2 điện thoại quét thử; xong vào Cài đặt → "Xoá phiếu đoán bé bốc gì".
+1. Nhấp đúp `index.html` hoặc mở link online (chọn một cách và dùng cố định), nhập dữ liệu thật trong Cài đặt (tên bé, bé gái/bé trai, danh sách nghề, các bé, khách, giải thưởng) → Xuất file sao lưu.
+2. Tạo Google Form cho Game 1 (README mục 7), dán link Form + link Sheet vào Cài đặt, bấm "Kiểm tra đọc phiếu", lấy 1–2 điện thoại quét thử; xong xoá câu trả lời thử trong Form.
 3. Thử trên máy chiếu/TV thật: bấm `F` toàn màn hình, kiểm tra màu, cỡ chữ và âm lượng.
-4. Chạy thử xong → Cài đặt → Làm lại từ đầu (xoá thẻ ước mơ, cây thông, bốc thăm, phiếu đoán bé bốc gì).
+4. Chạy thử xong → Cài đặt → Làm lại từ đầu (xoá album thẻ, cây thông, bốc thăm).
 
