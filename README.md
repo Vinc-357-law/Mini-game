@@ -129,6 +129,16 @@ plan.md             Kế hoạch & nhật ký tiến độ
 
 Game 1 dùng **Google Form** để khách đoán bé sẽ làm nghề gì. Bạn cần một tài khoản Google. Tên nút trong Google có thể hơi khác tuỳ ngôn ngữ, tên tiếng Anh ghi trong ngoặc.
 
+**Cách nhanh (khuyên dùng, khoảng 2 phút): để Google tự tạo Form**
+1. Trong web vào **Cài đặt ⚙ → Google Form → ⚡ Chép mã tạo Form tự động** (mã đã có sẵn tên bé và danh sách nghề hiện tại).
+2. Mở **script.new** trên trình duyệt (đăng nhập Google), xoá hết chữ có sẵn, **dán** mã vào, bấm 💾 Lưu.
+3. Bấm **▶ Chạy (Run)**. Google hỏi cấp quyền: **Xem lại quyền (Review permissions)** → chọn tài khoản → màn "Google chưa xác minh ứng dụng này" (vì là mã tự viết) → **Nâng cao (Advanced)** → **Đi tới … (không an toàn)** → **Cho phép (Allow)**.
+4. Chạy xong, phía dưới mục **Nhật ký thực thi (Execution log)** hiện 2 link: dán **link Form** vào ô số 1, **link Sheet** vào ô số 2 trong Cài đặt → bấm **Kiểm tra đọc phiếu**. Xong.
+
+Google đã tự tạo Form (2 câu hỏi, đủ các nghề), tạo Google Sheet nhận câu trả lời và bật chia sẻ "Bất kỳ ai có đường liên kết – Người xem". Form và Sheet nằm trong Google Drive của bạn, sửa thêm được như bình thường.
+
+**Cách tự tạo bằng tay** (nếu không muốn chạy mã)
+
 **Tạo Form**
 1. Mở **forms.new** trên trình duyệt (tạo Google Form mới).
 2. Tiêu đề Form: `Đoán xem bé Linh sẽ làm nghề gì? 🎄` (đổi tên bé cho đúng).

@@ -338,6 +338,9 @@ Concept: **ấm cúng – vui – không ồn ào**. Tông đỏ – xanh lá Gi
 
 **Chưa kiểm tra được**: Google Form/Sheet thật (cần tài khoản Google của bạn).
 
+**Bổ sung (17/12/2026)**: nút **⚡ Chép mã tạo Form tự động** trong Cài đặt. Mã Google Apps Script lấy sẵn tên bé + danh sách nghề hiện tại; dán vào script.new, bấm Chạy một lần là Google tự tạo Form (2 câu hỏi), tạo Sheet câu trả lời đã chia sẻ xem và in ra 2 link để dán vào Cài đặt. README mục 7 thêm cách nhanh này. Đã kiểm tra: mã chép ra hợp lệ (`node --check`), đủ 16 nghề và tên bé.
+
+
 ## Việc cần làm trước ngày tiệc (người dùng)
 1. Nhấp đúp `index.html` hoặc mở link online (chọn một cách và dùng cố định), nhập dữ liệu thật trong Cài đặt (tên bé, bé gái/bé trai, danh sách nghề, các bé, khách, giải thưởng) → Xuất file sao lưu.
 2. Tạo Google Form cho Game 1 (README mục 7), dán link Form + link Sheet vào Cài đặt, bấm "Kiểm tra đọc phiếu", lấy 1–2 điện thoại quét thử; xong xoá câu trả lời thử trong Form.

@@ -93,6 +93,7 @@ function render() {
               <input type="text" id="f-formUrl" data-key="formUrl" value="${esc(s.formUrl)}" placeholder="https://forms.gle/…" autocomplete="off" spellcheck="false">
             </div>
             <div class="vote-step">
+              <button class="btn btn-primary btn-sm" id="btnCopyFormScript" type="button">⚡ Chép mã tạo Form tự động</button>
               <button class="btn btn-ghost btn-sm" id="btnCopyCareers" type="button">Chép danh sách nghề cho Form</button>
             </div>
             <div class="vote-step grow">
@@ -190,10 +191,7 @@ function render() {
   }));
 
   // ----- Google Form -----
-  // Chép tên các nghề (mỗi dòng một nghề) để dán vào câu hỏi trắc nghiệm của Form
-  wrap.querySelector('#btnCopyCareers').addEventListener('click', async () => {
-    flush();
-    const text = store.careers().map((c) => c.name).join('\n');
+  const copyText = async (text, okMsg) => {
     const box = wrap.querySelector('#copyBox');
     box.value = text;
     let ok = false;
@@ -203,8 +201,19 @@ function render() {
       box.select();
       try { ok = document.execCommand('copy'); } catch { ok = false; }
     }
-    if (ok) { box.hidden = true; toast(`Đã chép ${store.careers().length} nghề ✓ — dán vào ô lựa chọn đầu tiên của Form`, 3500); }
-    else toast('Không tự chép được — bôi đen danh sách trong ô bên dưới rồi bấm Ctrl+C', 5000);
+    if (ok) { box.hidden = true; toast(okMsg, 4000); }
+    else toast('Không tự chép được — bôi đen toàn bộ chữ trong ô bên dưới rồi bấm Ctrl+C', 5000);
+  };
+  // Mã Apps Script tự tạo Form + Sheet câu trả lời (README mục 7, cách nhanh)
+  wrap.querySelector('#btnCopyFormScript').addEventListener('click', () => {
+    flush();
+    if (!store.careers().length) { toast('Danh sách nghề đang trống', 3000); return; }
+    copyText(buildFormScript(), 'Đã chép mã ✓ — dán vào script.new rồi bấm Chạy (README mục 7)');
+  });
+  // Chép tên các nghề (mỗi dòng một nghề) để dán vào câu hỏi trắc nghiệm của Form
+  wrap.querySelector('#btnCopyCareers').addEventListener('click', () => {
+    flush();
+    copyText(store.careers().map((c) => c.name).join('\n'), `Đã chép ${store.careers().length} nghề ✓ — dán vào ô lựa chọn đầu tiên của Form`);
   });
   const sheetTest = wrap.querySelector('#sheetTest');
   wrap.querySelector('#btnTestSheet').addEventListener('click', async () => {
@@ -222,6 +231,36 @@ function render() {
     }
   });
   refreshFormState();
+}
+
+// Mã Google Apps Script: tạo Form (2 câu hỏi, đúng danh sách nghề), Sheet câu trả lời đã chia sẻ xem,
+// rồi in ra 2 link để dán vào Cài đặt. Chạy 1 lần trong script.new.
+function buildFormScript() {
+  const phrase = store.babyPhrase();
+  const careers = store.careers().map((c) => c.name);
+  const year = new Date().getFullYear();
+  const q = (s) => JSON.stringify(s);
+  return `// Tạo Google Form "Đoán nghề" cho Game 1 — mini game thôi nôi.
+// Cách dùng: dán toàn bộ vào script.new → bấm Chạy (Run) → cấp quyền → xem 2 link ở "Nhật ký thực thi".
+function taoFormDoanNghe() {
+  var BE = ${q(phrase)};
+  var NGHE = ${q(careers)};
+  var form = FormApp.create('Đoán xem ' + BE + ' sẽ làm nghề gì? 🎄');
+  form.setDescription('Mừng thôi nôi ' + BE + ' · Giáng sinh ${year} 🎁\\nBạn đoán bé sẽ chọn nghề gì nào? Kết quả sẽ công bố trên màn hình lớn!');
+  form.setConfirmationMessage('Cảm ơn bạn! Cùng chờ xem ' + BE + ' chọn nghề gì nhé 🎄✨');
+  form.setShowLinkToRespondAgain(false);
+  form.addTextItem().setTitle('Tên của bạn').setRequired(true);
+  form.addMultipleChoiceItem().setTitle('Bạn đoán bé sẽ làm nghề gì?').setChoiceValues(NGHE).setRequired(true);
+  var ss = SpreadsheetApp.create('Đoán nghề ' + BE + ' – câu trả lời');
+  form.setDestination(FormApp.DestinationType.SPREADSHEET, ss.getId());
+  DriveApp.getFileById(ss.getId()).setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  var link = form.getPublishedUrl();
+  try { link = form.shortenFormUrl(link); } catch (e) {}
+  Logger.log('1. Link Google Form (dán vào ô số 1): ' + link);
+  Logger.log('2. Link Google Sheet (dán vào ô số 2): ' + ss.getUrl());
+  Logger.log('Sửa Form tại: ' + form.getEditUrl());
+}
+`;
 }
 
 function refreshFormState() {
