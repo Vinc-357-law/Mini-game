@@ -12,7 +12,7 @@ const FIELDS = [
   },
   {
     key: 'kids', label: 'Các bé dự tiệc (Game 2)',
-    hint: 'Mỗi dòng một tên. Dùng để chọn nhanh tên bé khi phát quà ở cây thông.',
+    hint: 'Mỗi dòng một tên. <b>Số bé = số vòng trống đánh số trên cây thông</b> (cây có sẵn 15 món trang trí). Dùng để chọn nhanh tên bé khi phát quà.',
     count: () => `${store.kids().length} bé`,
   },
   {

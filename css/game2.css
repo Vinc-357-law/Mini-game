@@ -227,6 +227,50 @@
 .drag-ghost.over { filter: drop-shadow(0 0 14px rgba(255, 215, 112, .85)) drop-shadow(0 10px 14px rgba(0,0,0,.4)); }
 .drag-ghost.return { transition: transform .4s ease, opacity .4s ease; }
 
+/* Đồ trang trí có sẵn trên cây (không tên, không bấm được) */
+.deco-layer, .name-layer, .slot-layer { position: absolute; inset: 0; pointer-events: none; }
+.name-layer .orn-name { z-index: 1; }
+.orn.deco .orn-art { filter: drop-shadow(0 3px 5px rgba(0,0,0,.3)); }
+
+/* Vòng trống đánh số cho các bé chọn chỗ treo */
+.slot {
+  position: absolute; width: 9.5%; aspect-ratio: 1; transform: translate(-50%, -50%);
+  display: grid; place-items: center; padding: 0; border-radius: 50%; cursor: pointer; pointer-events: auto;
+  border: 3px dashed #ffe08a; background: radial-gradient(circle, rgba(255, 236, 170, .38), rgba(255, 215, 112, .12) 62%, rgba(255, 215, 112, 0) 72%);
+  box-shadow: 0 0 14px 3px rgba(255, 215, 112, .45);
+  animation: slotGlow 1.6s ease-in-out infinite alternate;
+}
+.slot b {
+  font-family: var(--font-round); font-weight: 800; line-height: 1; color: #fff6d6;
+  font-size: clamp(.9rem, 2.2vh, 1.5rem); text-shadow: 0 2px 0 #7a1f26, 0 0 8px rgba(0, 0, 0, .45);
+}
+.slot:hover, .slot.hot { scale: 1.18; border-style: solid; box-shadow: 0 0 24px 8px rgba(255, 215, 112, .8); }
+.slot-layer.ready .slot { border-color: #fff; animation-duration: .8s; }
+@keyframes slotGlow {
+  from { box-shadow: 0 0 8px 1px rgba(255, 215, 112, .3); opacity: .8; }
+  to { box-shadow: 0 0 20px 6px rgba(255, 215, 112, .65); opacity: 1; }
+}
+.g2.lit .slot-layer { display: none; }
+
+/* Món đang cầm trên bảng (đã bấm chọn) */
+.tray-item.armed { background: rgba(242, 196, 109, .42); box-shadow: 0 0 0 3px var(--gold), 0 0 22px rgba(242, 196, 109, .7); transform: translateY(-4px) scale(1.04); }
+.g2-sub b { color: var(--candle); }
+
+/* Món đồ bay từ bảng lên vòng số */
+.fly-ghost {
+  position: fixed; left: 0; top: 0; z-index: 100; pointer-events: none;
+  filter: drop-shadow(0 0 12px rgba(255, 215, 112, .8)) drop-shadow(0 8px 12px rgba(0,0,0,.4));
+  transition: transform .72s cubic-bezier(.35, -0.25, .3, 1.15);
+}
+.fly-ghost svg { width: 100%; height: 100%; display: block; }
+
+/* Kín hết vòng số: nút Thắp sáng nhấp nháy mời MC bấm */
+.g2-actions [data-act="light"].beckon { animation: beckon 1.1s ease-in-out infinite alternate; }
+@keyframes beckon {
+  from { box-shadow: 0 0 0 0 rgba(255, 215, 112, .0), 0 6px 16px rgba(0,0,0,.3); }
+  to { box-shadow: 0 0 0 6px rgba(255, 215, 112, .55), 0 0 30px 10px rgba(255, 215, 112, .55); }
+}
+
 .kid-new { margin-top: 18px; }
 
 @media (max-width: 900px) {

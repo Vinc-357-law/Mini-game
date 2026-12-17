@@ -30,6 +30,7 @@ Concept: **ấm cúng – vui – không ồn ào**. Tông đỏ – xanh lá Gi
 | 12 | Game 1 mới: QR Google Form + gacha vòng sáng, 16 nghề, nút "Bé Linh chọn nghề gì?" | ✅ Xong |
 | 13 | Game 1: dùng ảnh QR tự tạo, bỏ đếm phiếu + nút tạo Form tự động | ✅ Xong |
 | 14 | Game 1: bộ bốc nghề 12 món, vòng sáng dừng ở món bé đã bốc, chấm người trúng + nhanh nhất, video | ✅ Xong |
+| 15 | Game 2: cây trang trí sẵn 15 món + vòng trống đánh số theo số bé, bấm món → bấm vòng | ✅ Xong |
 
 ## Nhật ký tiến độ
 
@@ -394,9 +395,29 @@ Concept: **ấm cúng – vui – không ồn ào**. Tông đỏ – xanh lá Gi
 **Bổ sung (17/12/2026)**: chèn ảnh mã QR của chủ tiệc (hồng, khung mũi tên trái tim) vào `assets/img/qr-form.png`, làm mã QR mặc định của Game 1 (tải ảnh khác lên trong Cài đặt thì dùng ảnh đó; nút "Dùng lại ảnh có sẵn" để quay về). Ảnh có sẵn được phóng to 1,16 lần để cắt bớt lề trắng. Đã quét thử bằng thư viện đọc QR (jsQR): mã dẫn tới `https://q.me-qr.com/gpzme9us`, link này chuyển tiếp (302) tới đúng Google Form `forms.gle/raLPjASoBs5F5WGaA`.
 
 **Bổ sung (17/12/2026)**: đổi sang link Form mới `https://forms.gle/A1Ln1f74NUHV1qYTA` và mã QR mới (đỏ hồng, khung bo góc, chùm tim treo bên dưới). Máy đang lưu link cũ tự chuyển sang link mới. Ảnh có sẵn giờ chỉ phóng 1,06 lần để không cắt mất khung và chùm tim. Đã quét thử: mã đọc được ở mọi cỡ (250–1000px), dẫn tới `q.me-qr.com/xzlhc5d0` → `forms.gle/A1Ln1f74NUHV1qYTA` → cùng Google Form "Bé Heo chọn nghề gì trong tương lai?".
+### 17/12/2026 — Giai đoạn 15: Game 2 cây trang trí sẵn + vòng số cho từng bé ✅
+**Yêu cầu**: 9 bé tham gia; cây trang trí sẵn một số món, chừa 9 chỗ trống. Bé lên máy chiếu chọn món và chỉ vị trí, chủ tiệc thao tác đưa món lên đúng điểm đó. Duyệt: số vòng **theo số bé trong Cài đặt**; vòng sáng **có số**; **15 món** có sẵn.
+**Đã làm**
+- Tự tính các chỗ treo trong thân cây (lưới so le 30 chỗ), chọn rải đều 15 chỗ cho đồ có sẵn + N vòng trống (N = số bé), vòng số cũng rải khắp cây (ngọn, hai bên, gốc), đánh số theo thứ tự đọc.
+- Vòng trống: viền vàng nét đứt, phát sáng nhấp nháy, số to ở giữa; đang cầm món thì các vòng sáng mạnh hơn.
+- Thao tác mới: **bấm món trên bảng** (sáng viền, phụ đề "Đang cầm …") → **bấm vòng số** hoặc **phím 1–9 (0 = 10)** → món bay từ bảng lên đúng vòng (đúng cỡ trên cây), "ting" + lấp lánh → chọn tên bé → quà rơi. Bấm lại món / `Esc` để bỏ cầm.
+- Kéo thả vẫn dùng được: thả gần vòng nào thì hút vào vòng đó; thả chỗ khác thì món bay về bảng.
+- Hoàn tác trả vòng số về trống. Kín hết vòng → nút Thắp sáng nhấp nháy. Thắp đèn thì ẩn các vòng số.
+- Tên bé chuyển lên lớp riêng phía trên mọi món đồ, không bị món treo bên dưới che.
+- README mục 1, 2, Game 2 và gợi ý trong Cài đặt cập nhật.
+
+**Đã kiểm tra** (Edge headless, 9 bé):
+- Cây có 15 món sẵn + vòng 1–9.
+- Bấm Chuông → bấm vòng 5 → hỏi tên → treo đúng vòng 5.
+- Phím `8` → vòng 8; `Esc` huỷ → vòng 8 trống lại.
+- Bấm vòng khi chưa cầm món → nhắc.
+- Treo đủ 9 → 9/9, nút Thắp sáng nhấp nháy; Hoàn tác → vòng 9 trống lại.
+- Kéo Ngôi sao thả lệch gần vòng 4 → hút vào vòng 4; thả ngoài → về bảng.
+- Thắp đèn → ẩn vòng số. Màn laptop 1366×657 vừa khung. Không có lỗi console.
 ## Việc cần làm trước ngày tiệc (người dùng)
 1. Nhấp đúp `index.html` hoặc mở link online (chọn một cách và dùng cố định), nhập dữ liệu thật trong Cài đặt (tên bé, bé gái/bé trai, danh sách nghề, các bé, khách, giải thưởng) → Xuất file sao lưu.
 2. Game 1 (README mục 7): tạo Google Form (Tên + "Bé sẽ bốc món gì?" với 12 lựa chọn chép từ Cài đặt), tạo ảnh QR và tải lên; nối Form với Google Sheet, chia sẻ "Người xem", dán link và bấm Kiểm tra Sheet; chọn món bé đã bốc và video. Lấy 1–2 điện thoại gửi thử, rồi xoá câu trả lời thử.
 3. Thử trên máy chiếu/TV thật: bấm `F` toàn màn hình, kiểm tra màu, cỡ chữ và âm lượng.
-4. Chạy thử xong → Cài đặt → Làm lại từ đầu (xoá album thẻ, cây thông, bốc thăm).
+4. Nhập đúng **9 tên bé** trong Cài đặt (số bé = số vòng trống trên cây Game 2).
+5. Chạy thử xong → Cài đặt → Làm lại từ đầu (xoá album thẻ, cây thông, bốc thăm).
 

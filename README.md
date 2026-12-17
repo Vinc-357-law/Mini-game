@@ -3,7 +3,7 @@
 Web mini game cho tiệc thôi nôi mùa Noel, tông đỏ và xanh lá, gồm 3 trò:
 
 1. **Con của tương lai**: khách quét mã QR (Google Form) đoán bé sẽ bốc món gì trong **bộ bốc nghề 12 món**; chủ tiệc bấm một nút, **vòng sáng** chạy qua các ô rồi dừng đúng món bé đã bốc. Màn kết quả chấm **bao nhiêu khách đoán trúng** và **ai trúng nhanh nhất**, rồi phát **video bé bốc quà**.
-2. **Cùng trang trí cây thông**: bé treo đồ trang trí lên cây và nhận một hộp quà mang tên mình.
+2. **Cùng trang trí cây thông**: cây đã trang trí sẵn, chừa các vòng số cho từng bé chọn chỗ treo đồ; treo xong bé nhận một hộp quà mang tên mình.
 3. **Lò nướng bánh gừng may mắn**: bốc thăm trúng thưởng cho khách mời.
 
 Web viết bằng HTML/CSS/JS thuần, không cần webcam, không cần server và **chạy được khi không có mạng** (riêng phần chấm điểm Game 1 cần mạng để đọc Google Sheet). Font chữ đã nằm sẵn trong thư mục dự án.
@@ -31,7 +31,7 @@ Bấm biểu tượng ⚙ ở góc trên bên phải. Các ô đều nhập theo
 |---|---|---|
 | Tên em bé | (một dòng) | `Linh` |
 | Bộ bốc nghề (Game 1) | `Món đồ \| Nghề \| biểu tượng` | `Micro \| Ca sĩ / MC \| 🎤` |
-| Các bé dự tiệc (Game 2) | `Tên bé` | `Bin` |
+| Các bé dự tiệc (Game 2) | `Tên bé` (số bé = số vòng trống trên cây) | `Bin` |
 | Danh sách khách | `Tên khách \| Bàn số` | `Chú Hùng \| Bàn 3` |
 | Giải thưởng | `Tên giải \| Phần quà \| Số lượng` | `Giải Ba \| 1 phần quà \| 2` |
 
@@ -70,9 +70,15 @@ Bên trái là **mã QR** (ảnh bạn tự tạo, tải lên trong Cài đặt)
 - Chưa chọn món bé đã bốc thì nút công bố không chạy và có dòng nhắc màu vàng dưới nút.
 - Nút **Album thẻ** dùng để xem lại, tải từng thẻ, **tải cả bộ (.zip)** hoặc **Trình chiếu**.
 ### Game 2: Cùng trang trí cây thông
-Cây thông ở bên trái, bảng **Đồ trang trí** ở bên phải. Bé kéo một món từ bảng lên cây. Thả ra ngoài cây thì món đồ tự quay về bảng. Treo xong, MC chọn tên bé (tên bé đã nhận quà bị gạch đi) → hộp quà ghi tên bé rơi xuống gốc cây, bé lên nhận quà thật.
-Treo nhầm thì bấm **Hoàn tác** (dưới bảng). Trang trí xong bấm **Thắp sáng cây thông**: bảng biến mất, cây sáng đèn, hiện lời chúc "Merry Christmas · Chúc mừng thôi nôi bé …" và ông già Noel đi xe tuần lộc bay ngang kéo dải băng **20.12.2026**. Đây là lúc chụp ảnh tập thể. Bấm **Tắt đèn cây thông** để quay lại trang trí tiếp.
+Cây đã **trang trí sẵn 15 món** và chừa **các vòng sáng đánh số 1, 2, 3…** để các bé treo đồ. Số vòng bằng **số bé trong Cài đặt** (nhập 9 tên → 9 vòng). Bảng **Đồ trang trí** ở bên phải.
+1. Bé lên máy chiếu chọn món trên bảng và chỉ vòng số mình thích.
+2. MC **bấm vào món đó** trên bảng: món sáng viền, dòng chữ dưới tiêu đề báo "Đang cầm …".
+3. MC **bấm vào vòng số** bé chỉ, hoặc bấm **phím số** `1`–`9` (`0` là vòng 10). Món đồ **bay lên đúng vòng đó**.
+4. Chọn tên bé → hộp quà ghi tên bé rơi xuống gốc cây, bé lên nhận quà thật.
 
+- Bấm lại vào món đang cầm hoặc `Esc` để bỏ cầm. Kéo thả vẫn dùng được: thả gần vòng nào thì món tự hút vào vòng đó.
+- Treo nhầm thì bấm **Hoàn tác**: món vừa treo được gỡ, vòng số trống lại.
+- Kín hết các vòng thì nút **Thắp sáng cây thông** nhấp nháy. Bấm vào: bảng biến mất, cây sáng đèn, hiện lời chúc "Merry Christmas · Chúc mừng thôi nôi bé …" và ông già Noel đi xe tuần lộc bay ngang kéo dải băng **20.12.2026**. Đây là lúc chụp ảnh tập thể. Bấm **Tắt đèn cây thông** để quay lại.
 ### Game 3: Lò nướng bánh gừng may mắn
 Bấm **Nướng bánh** (hoặc `Space`): lò sáng dần, bánh nhảy và đổi chỗ, "ting!", rồi người trúng hiện ra giữa màn hình.
 - **Tiếp tục**: ghi người trúng vào bảng và chuyển sang lượt tiếp theo.
