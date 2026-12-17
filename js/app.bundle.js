@@ -32,7 +32,8 @@ const OLD_CAREER_LISTS = [
 ].map((l) => l.join('\n'));
 
 // Google Form của chủ tiệc cho Game 1 (khách quét QR để đoán)
-const FORM_URL = 'https://forms.gle/raLPjASoBs5F5WGaA';
+const FORM_URL = 'https://forms.gle/A1Ln1f74NUHV1qYTA';
+const OLD_FORM_URLS = ['https://forms.gle/raLPjASoBs5F5WGaA'];   // link cũ → tự đổi sang link mới
 
 const SAMPLE = {
   babyName: 'Linh',
@@ -110,7 +111,8 @@ const listeners = new Set();
   let changed = false;
   if (OLD_CAREER_LISTS.includes(s.careers)) { s.careers = SAMPLE.careers; changed = true; }
   if (s.babyName === 'Na') { s.babyName = SAMPLE.babyName; changed = true; }
-  if (!(s.formUrl || '').trim()) { s.formUrl = FORM_URL; changed = true; }   // chưa dán link Form → dùng Form của chủ tiệc
+  const fu = (s.formUrl || '').trim();
+  if (!fu || OLD_FORM_URLS.includes(fu)) { s.formUrl = FORM_URL; changed = true; }   // chưa có link / link cũ → link Form mới của chủ tiệc
   ['voteUrl', 'ownerPin', 'faceTracking'].forEach((k) => { if (k in s) { delete s[k]; changed = true; } });
   if (changed) { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* bỏ qua */ } }
 }
@@ -686,7 +688,7 @@ const store = __m['storage'];
 let seq = 0;
 
 const formUrl = () => (store.settings().formUrl || '').trim();
-// Ảnh QR chủ tiệc tự tạo, để sẵn trong dự án (dẫn tới Google Form qua q.me-qr.com).
+// Ảnh QR chủ tiệc tự tạo, để sẵn trong dự án (q.me-qr.com/xzlhc5d0 → forms.gle/A1Ln1f74NUHV1qYTA).
 // Tải ảnh khác lên trong Cài đặt thì dùng ảnh đó.
 const DEFAULT_QR = 'assets/img/qr-form.png';
 const uploadedQR = () => store.settings().qrImage || '';

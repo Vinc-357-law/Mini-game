@@ -9,7 +9,7 @@ import * as store from './storage.js';
 let seq = 0;
 
 export const formUrl = () => (store.settings().formUrl || '').trim();
-// Ảnh QR chủ tiệc tự tạo, để sẵn trong dự án (dẫn tới Google Form qua q.me-qr.com).
+// Ảnh QR chủ tiệc tự tạo, để sẵn trong dự án (q.me-qr.com/xzlhc5d0 → forms.gle/A1Ln1f74NUHV1qYTA).
 // Tải ảnh khác lên trong Cài đặt thì dùng ảnh đó.
 export const DEFAULT_QR = 'assets/img/qr-form.png';
 export const uploadedQR = () => store.settings().qrImage || '';
