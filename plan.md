@@ -29,6 +29,7 @@ Concept: **ấm cúng – vui – không ồn ào**. Tông đỏ – xanh lá Gi
 | 11 | Game 1: mã QR cho khách đoán nghề bé bốc + Google Sheet + giao diện chủ tiệc | ♻️ Thay bằng giai đoạn 12 |
 | 12 | Game 1 mới: QR Google Form + gacha vòng sáng, 16 nghề, nút "Bé Linh chọn nghề gì?" | ✅ Xong |
 | 13 | Game 1: dùng ảnh QR tự tạo, bỏ đếm phiếu + nút tạo Form tự động | ✅ Xong |
+| 14 | Game 1: bộ bốc nghề 12 món, vòng sáng dừng ở món bé đã bốc, chấm người trúng + nhanh nhất, video | ✅ Xong |
 
 ## Nhật ký tiến độ
 
@@ -364,9 +365,32 @@ Concept: **ấm cúng – vui – không ồn ào**. Tông đỏ – xanh lá Gi
 - Gacha bằng `Space` → "Mai này bé Linh sẽ là Kỹ sư xây dựng 👷".
 - Bỏ ảnh → web tự vẽ QR từ link.
 - Gõ trong ô link rồi chuyển sang Game 1 → `Space` vẫn quay. Không có lỗi console.
+
+### 17/12/2026 — Giai đoạn 14: Bộ bốc nghề 12 món + chấm người đoán trúng + video ✅
+**Yêu cầu**: khách chỉ điền Form đoán; kết quả công bố bằng video bé Heo bốc quà; thưởng người đoán trúng, thống kê số khách trúng, người trúng nhanh nhất được 1 phần quà; danh sách nghề theo bộ bốc nghề thôi nôi (ảnh sản phẩm). Duyệt: giữ món 12 "Đồ chơi mô phỏng"; đọc câu trả lời bằng **Google Sheet**; không thêm ô tên gọi ở nhà; vòng sáng giữ lại nhưng **dừng đúng món đã chọn sẵn**; số người đoán từng món **chỉ hiện ở màn kết quả**; thứ tự công bố: **kết quả trước → video sau**.
+**Đã làm**
+- **Bộ bốc nghề 12 món** (`Món đồ | Nghề | biểu tượng`): Micro, Laptop, Ống nghe, Máy tính, Hộp màu, Kéo, Máy ảnh, Kính soi / gương, La bàn, Vợt đồ chơi, Túi vàng, Đồ chơi mô phỏng. Máy còn danh sách mẫu cũ (8 hoặc 16 nghề) tự chuyển sang bộ mới; danh sách tự sửa thì giữ nguyên.
+- **Vẽ mới 7 bộ đồ** cho bé: kế toán (kính, máy tính bỏ túi), thời trang (mũ rộng vành, thước dây, kéo), nhiếp ảnh (mũ lưỡi trai ngược, máy ảnh), làm đẹp (nơ hồng, gương), khám phá (mũ thám hiểm, la bàn), thể thao (băng đô, vợt cầu lông), sở thích (bờm tai gấu, gấu bông); túi vàng cho kinh doanh.
+- Ô trên màn hình: tên món to, nghề nhỏ bên dưới.
+- **Cài đặt → Game 1** gồm 4 bước: ① ảnh QR + link Form + nút "Chép 12 lựa chọn để dán vào Form" (dạng `🎤 Micro – Ca sĩ / MC`); ② link Google Sheet câu trả lời + nút **Kiểm tra Sheet** (báo số câu trả lời, số lượt gửi trùng, số câu không khớp); ③ **🔒 Món bé đã bốc** (chọn sẵn, bí mật); ④ **video bé bốc quà** (lưu trong IndexedDB).
+- **Công bố**: nút "🎁 Bé Linh chọn nghề gì?" → vòng sáng chạy rồi dừng đúng món đã chọn; trong lúc chạy web đọc Sheet. Chưa chọn món thì nút không chạy và có dòng nhắc.
+- **Màn kết quả**: "Bé Linh đã bốc 🩺 Ống nghe · Mai này: Bác sĩ"; "🎉 5 / 9 khách đoán trúng"; bảng số người đoán từng món; danh sách người trúng theo giờ gửi; khung **🏆 Đoán trúng nhanh nhất** (người gửi Form sớm nhất trong số trúng, kèm giờ gửi, "nhận 1 phần quà") hiện sau một nhịp, có chuông + lấp lánh. Mỗi khách chỉ tính lượt gửi đầu tiên theo tên. Mất mạng thì vẫn hiện món bé bốc + thông báo + nút đọc lại.
+- **Video**: nút "▶ Xem video bé bốc quà" (`Space`) phát toàn màn hình, tạm dừng nhạc nền; `Space` dừng/phát, `Esc` đóng, xem hết tự về màn kết quả.
+- Thẻ kỷ niệm ghi "BỐC NGHỀ THÔI NÔI · Linh · Ống nghe 🩺 · Mai này: Bác sĩ".
+- README mục 1, 2, 3, 5, 6 và **mục 7** viết lại (tạo Form, nối Sheet, chia sẻ, chọn món, chọn video).
+
+**Đã kiểm tra** (Edge headless, `file://`, Sheet giả lập 11 câu trả lời):
+- Danh sách 16 nghề cũ tự chuyển sang 12 món.
+- Kiểm tra Sheet: "Đọc được 9 câu trả lời · 1 lượt gửi lại · 1 câu không khớp".
+- `Space` → vòng sáng dừng đúng "Ống nghe". Kết quả: 5 / 9 trúng; nhanh nhất là người gửi sớm nhất dù nằm cuối Sheet; đếm đúng câu trả lời chỉ ghi "Bác sĩ"; lượt gửi lại bị bỏ.
+- Video mở bằng `Space`, tạm dừng/phát bằng `Space`, `Esc` đóng, xem hết tự đóng.
+- Lưu thẻ → album có thẻ mới. Sheet không đọc được → hiện thông báo lỗi và nút đọc lại.
+- Màn laptop 1366×657 vừa khung. Không có lỗi console.
+
+**Chưa kiểm tra được**: Google Sheet thật (cần tài khoản Google của bạn), video thật quay bằng điện thoại.
 ## Việc cần làm trước ngày tiệc (người dùng)
 1. Nhấp đúp `index.html` hoặc mở link online (chọn một cách và dùng cố định), nhập dữ liệu thật trong Cài đặt (tên bé, bé gái/bé trai, danh sách nghề, các bé, khách, giải thưởng) → Xuất file sao lưu.
-2. Tự tạo Google Form + ảnh mã QR cho Game 1, tải ảnh QR lên Cài đặt (README mục 7); lấy 1–2 điện thoại quét thử.
+2. Game 1 (README mục 7): tạo Google Form (Tên + "Bé sẽ bốc món gì?" với 12 lựa chọn chép từ Cài đặt), tạo ảnh QR và tải lên; nối Form với Google Sheet, chia sẻ "Người xem", dán link và bấm Kiểm tra Sheet; chọn món bé đã bốc và video. Lấy 1–2 điện thoại gửi thử, rồi xoá câu trả lời thử.
 3. Thử trên máy chiếu/TV thật: bấm `F` toàn màn hình, kiểm tra màu, cỡ chữ và âm lượng.
 4. Chạy thử xong → Cài đặt → Làm lại từ đầu (xoá album thẻ, cây thông, bốc thăm).
 

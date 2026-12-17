@@ -1,14 +1,14 @@
 // Màn hình Cài đặt
 import * as store from './storage.js';
-import { clearPhotos } from './db.js';
+import { clearPhotos, putFile, deleteFile } from './db.js';
 import { el, esc, toast, download } from './ui.js';
 import * as form from './form.js';
 
 const FIELDS = [
   {
-    key: 'careers', label: 'Danh sách nghề (Game 1)',
-    hint: 'Mỗi dòng: <code>Tên nghề | biểu tượng</code>. Có sẵn hình cho 16 nghề: Bác sĩ, Phi hành gia, Đầu bếp, Lính cứu hỏa, Họa sĩ, Ca sĩ, Cảnh sát, Giáo viên, Lập trình viên, Phi công, Nhà khoa học, Kỹ sư xây dựng, Doanh nhân, Cầu thủ bóng đá, Luật sư, Kiến trúc sư. Nghề khác mặc áo len Noel, đội vương miện. Nhớ sửa giống hệt trong Google Form.',
-    count: () => `${store.careers().length} nghề`,
+    key: 'careers', label: 'Bộ bốc nghề (Game 1)',
+    hint: 'Mỗi dòng: <code>Món đồ | Nghề | biểu tượng</code>, ví dụ <code>Micro | Ca sĩ / MC | 🎤</code>. Có sẵn hình bé mặc đồ cho 12 món của bộ bốc nghề và các nghề quen thuộc (bác sĩ, đầu bếp, cảnh sát, giáo viên…); nghề khác mặc áo len Noel, đội vương miện. Sửa danh sách xong nhớ chép lại vào Form.',
+    count: () => `${store.careers().length} món`,
   },
   {
     key: 'kids', label: 'Các bé dự tiệc (Game 2)',
@@ -30,7 +30,7 @@ const FIELDS = [
   },
 ];
 
-const TRIMMED = new Set(['formUrl']);
+const TRIMMED = new Set(['formUrl', 'sheetUrl']);
 
 let root;
 // Tự lưu sau khi ngừng gõ 350ms. Ô đang chờ lưu được ghi ngay khi chuyển sang ô khác,
@@ -85,8 +85,8 @@ function render() {
           <input type="text" id="f-babyName" class="name-input" data-key="babyName" value="${esc(s.babyName)}" maxlength="30" autocomplete="off">
         </div>
         <div class="field wide vote-field">
-          <div class="field-top"><label for="f-formUrl">Mã QR · Game 1 "Bé chọn nghề gì?"</label><span class="count" id="formState"></span></div>
-          <p class="hint">Bạn tự tạo Google Form và mã QR, rồi tải ảnh QR lên đây để hiện trên máy chiếu. Ô link (không bắt buộc) hiện thành chữ dưới mã QR cho khách gõ tay.</p>
+          <div class="field-top"><label for="f-formUrl">Game 1 · "Bé bốc món gì?"</label><span class="count" id="formState"></span></div>
+          <p class="hint"><b>① Mã QR:</b> bạn tự tạo Google Form (câu "Tên của bạn" + câu trắc nghiệm "Bé sẽ bốc món gì?") và mã QR, rồi tải ảnh QR lên đây. Ô link (không bắt buộc) hiện thành chữ dưới mã QR.</p>
           <div class="vote-steps">
             <div class="qr-pick">
               <div class="qr-preview" id="qrPreview"></div>
@@ -101,10 +101,40 @@ function render() {
               <input type="text" id="f-formUrl" data-key="formUrl" value="${esc(s.formUrl)}" placeholder="https://forms.gle/…" autocomplete="off" spellcheck="false">
             </div>
             <div class="vote-step">
-              <button class="btn btn-ghost btn-sm" id="btnCopyCareers" type="button">Chép danh sách nghề để dán vào Form</button>
+              <button class="btn btn-ghost btn-sm" id="btnCopyCareers" type="button">Chép 12 lựa chọn để dán vào Form</button>
             </div>
           </div>
           <textarea id="copyBox" class="gas-code" readonly hidden spellcheck="false"></textarea>
+
+          <p class="hint"><b>② Chấm điểm:</b> trong Form → Câu trả lời → "Liên kết với Trang tính". Mở Sheet → Chia sẻ → "Bất kỳ ai có đường liên kết – Người xem", rồi dán link Sheet vào đây. Laptop cần mạng lúc công bố.</p>
+          <div class="vote-steps">
+            <div class="vote-step grow">
+              Link Google Sheet câu trả lời
+              <input type="text" id="f-sheetUrl" data-key="sheetUrl" value="${esc(s.sheetUrl)}" placeholder="https://docs.google.com/spreadsheets/d/…" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="vote-step">
+              <button class="btn btn-ghost btn-sm" id="btnSheetTest" type="button">Kiểm tra Sheet</button>
+            </div>
+          </div>
+          <p class="sheet-state" id="sheetState" hidden></p>
+
+          <p class="hint"><b>③ Kết quả (bí mật):</b> chọn sẵn món bé đã bốc trong video. Khi bấm công bố, vòng sáng sẽ dừng đúng món này.</p>
+          <div class="vote-steps">
+            <div class="vote-step grow">
+              🔒 Món bé đã bốc
+              <select id="f-babyPick"></select>
+            </div>
+          </div>
+
+          <p class="hint"><b>④ Video bé bốc quà</b> (phát sau màn kết quả): video lưu trong trình duyệt của máy này, không cần chọn lại.</p>
+          <div class="vote-steps">
+            <div class="vote-step grow"><span id="videoState">Chưa có video</span></div>
+            <div class="vote-step row">
+              <label class="btn btn-primary btn-sm" for="videoFile">Chọn video…</label>
+              <input type="file" id="videoFile" accept="video/*" hidden>
+              <button class="btn btn-danger btn-sm" id="btnVideoRemove" type="button">Bỏ video</button>
+            </div>
+          </div>
         </div>
         ${FIELDS.map((f) => `
           <div class="field">
@@ -221,10 +251,66 @@ function render() {
     store.update((st) => { st.settings.qrImage = ''; });
     refreshFormState();
   });
-  // Chép tên các nghề (mỗi dòng một nghề) để dán vào câu hỏi trắc nghiệm của Form
+  // Chép các lựa chọn (mỗi dòng một món, vd "🎤 Micro – Ca sĩ / MC") để dán vào câu trắc nghiệm của Form
   wrap.querySelector('#btnCopyCareers').addEventListener('click', () => {
     flush();
-    copyText(store.careers().map((c) => c.name).join('\n'), `Đã chép ${store.careers().length} nghề ✓ — dán vào ô lựa chọn đầu tiên của Form`);
+    const list = store.careers();
+    copyText(list.map((c) => c.formLabel).join('\n'), `Đã chép ${list.length} lựa chọn ✓ — dán vào ô lựa chọn đầu tiên của câu hỏi trong Form`);
+  });
+
+  // ----- Google Sheet câu trả lời -----
+  wrap.querySelector('#btnSheetTest').addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    flush();
+    const out = wrap.querySelector('#sheetState');
+    out.hidden = false;
+    out.className = 'sheet-state';
+    if (!form.hasSheet()) { out.textContent = 'Link chưa đúng — cần link dạng https://docs.google.com/spreadsheets/d/…'; out.classList.add('bad'); return; }
+    btn.disabled = true;
+    out.textContent = 'Đang đọc Sheet…';
+    try {
+      const d = await form.readAnswers();
+      const extra = [
+        d.dupes ? `${d.dupes} lượt gửi lại của cùng một người (chỉ tính lượt đầu)` : '',
+        d.unknown ? `${d.unknown} câu trả lời không khớp món nào trong danh sách` : '',
+        d.total && d.nameCol < 0 ? 'không tìm thấy cột tên khách' : '',
+      ].filter(Boolean).join(' · ');
+      out.textContent = `✓ Đọc được ${d.total} câu trả lời${extra ? ` · ${extra}` : ''}`;
+      out.classList.add(d.unknown ? 'warn' : 'ok');
+    } catch (err) {
+      out.textContent = err.message;
+      out.classList.add('bad');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // ----- Món bé đã bốc (bí mật) -----
+  wrap.querySelector('#f-babyPick').addEventListener('change', (e) => {
+    store.update((st) => { st.settings.babyPick = e.target.value; });
+    state.textContent = 'Đã lưu ✓';
+  });
+
+  // ----- Video bé bốc quà (lưu trong IndexedDB) -----
+  wrap.querySelector('#videoFile').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    const vs = wrap.querySelector('#videoState');
+    vs.textContent = `Đang lưu video "${file.name}"…`;
+    try {
+      await putFile('video', { blob: file, name: file.name, size: file.size, type: file.type, ts: Date.now() });
+      store.update((st) => { st.settings.videoName = file.name; st.settings.videoSize = file.size; });
+      toast('Đã lưu video ✓', 2500);
+    } catch (err) {
+      toast(`Chưa lưu được video: ${err && err.message ? err.message : 'bộ nhớ trình duyệt không đủ'}`, 5000);
+    }
+    refreshFormState();
+  });
+  wrap.querySelector('#btnVideoRemove').addEventListener('click', async () => {
+    try { await deleteFile('video'); } catch { /* bỏ qua */ }
+    store.update((st) => { st.settings.videoName = ''; st.settings.videoSize = 0; });
+    refreshFormState();
   });
   refreshFormState();
 }
@@ -266,6 +352,21 @@ function refreshFormState() {
   if (pv) pv.innerHTML = img ? `<img src="${img}" alt="Mã QR">` : '<span>Chưa có ảnh</span>';
   const rm = root.querySelector('#btnQrRemove');
   if (rm) rm.hidden = !img;
+  // Danh sách chọn món bé đã bốc — theo bộ bốc nghề hiện tại
+  const sel = root.querySelector('#f-babyPick');
+  if (sel) {
+    const cur = store.settings().babyPick || '';
+    const list = store.careers();
+    const lost = cur && !list.some((c) => c.slug === cur);
+    sel.innerHTML = `<option value="">— Chưa chọn —</option>${list.map((c) => `<option value="${esc(c.slug)}">${esc(c.formLabel)}</option>`).join('')}`
+      + (lost ? '<option value="" disabled>(Món đã chọn không còn trong danh sách — chọn lại)</option>' : '');
+    sel.value = lost ? '' : cur;
+  }
+  const vs = root.querySelector('#videoState');
+  const s = store.settings();
+  if (vs) vs.textContent = s.videoName ? `🎬 ${s.videoName}${s.videoSize ? ` · ${(s.videoSize / 1048576).toFixed(1)} MB` : ''}` : 'Chưa có video';
+  const vr = root.querySelector('#btnVideoRemove');
+  if (vr) vr.hidden = !s.videoName;
 }
 
 function refreshCounts() {

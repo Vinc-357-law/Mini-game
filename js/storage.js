@@ -10,21 +10,43 @@ const SAMPLE_GUESTS = [
   'Anh Tuấn | Bàn 7', 'Chị Ngọc | Bàn 7', 'Chú Phát | Bàn 8', 'Cô Vy | Bàn 8',
 ];
 
-const OLD_CAREERS = [
-  'Bác sĩ | 🩺', 'Phi hành gia | 🚀', 'Đầu bếp | 🍳', 'Lính cứu hỏa | 🚒',
-  'Họa sĩ | 🎨', 'Ca sĩ | 🎤', 'Cảnh sát | 👮', 'Giáo viên | 📚',
-].join('\n');
+// Các mẫu danh sách nghề cũ — máy còn giữ y nguyên thì tự chuyển sang bộ bốc nghề mới
+const OLD_CAREER_LISTS = [
+  [
+    'Bác sĩ | 🩺', 'Phi hành gia | 🚀', 'Đầu bếp | 🍳', 'Lính cứu hỏa | 🚒',
+    'Họa sĩ | 🎨', 'Ca sĩ | 🎤', 'Cảnh sát | 👮', 'Giáo viên | 📚',
+  ],
+  [
+    'Bác sĩ | 🩺', 'Phi hành gia | 🚀', 'Đầu bếp | 🍳', 'Lính cứu hỏa | 🚒',
+    'Họa sĩ | 🎨', 'Ca sĩ | 🎤', 'Cảnh sát | 👮', 'Giáo viên | 📚',
+    'Lập trình viên | 💻', 'Phi công | ✈️', 'Nhà khoa học | 🔬', 'Kỹ sư xây dựng | 👷',
+    'Doanh nhân | 💼', 'Cầu thủ bóng đá | ⚽', 'Luật sư | ⚖️', 'Kiến trúc sư | 📐',
+  ],
+].map((l) => l.join('\n'));
 
 export const SAMPLE = {
   babyName: 'Linh',
   babyGender: 'girl',          // bé thôi nôi là bé gái / bé trai (hình trong Game 1)
   formUrl: '',                 // link Google Form (hiện chữ dưới mã QR; chưa có ảnh QR thì web tự vẽ QR từ link)
   qrImage: '',                 // ảnh mã QR chủ tiệc tự tạo (data URL)
+  sheetUrl: '',                // link Google Sheet câu trả lời của Form (để chấm ai đoán trúng)
+  babyPick: '',                // món bé đã bốc trong video (chọn sẵn, bí mật) — lưu theo slug của món
+  videoName: '',               // tên video bé bốc quà (tệp lưu trong IndexedDB, xem db.js)
+  videoSize: 0,
+  // Bộ bốc nghề thôi nôi — mỗi dòng: Món đồ | Nghề | biểu tượng
   careers: [
-    'Bác sĩ | 🩺', 'Phi hành gia | 🚀', 'Đầu bếp | 🍳', 'Lính cứu hỏa | 🚒',
-    'Họa sĩ | 🎨', 'Ca sĩ | 🎤', 'Cảnh sát | 👮', 'Giáo viên | 📚',
-    'Lập trình viên | 💻', 'Phi công | ✈️', 'Nhà khoa học | 🔬', 'Kỹ sư xây dựng | 👷',
-    'Doanh nhân | 💼', 'Cầu thủ bóng đá | ⚽', 'Luật sư | ⚖️', 'Kiến trúc sư | 📐',
+    'Micro | Ca sĩ / MC | 🎤',
+    'Laptop | Công nghệ / IT | 💻',
+    'Ống nghe | Bác sĩ | 🩺',
+    'Máy tính | Kế toán / Tài chính | 🧮',
+    'Hộp màu | Họa sĩ / Nghệ thuật | 🎨',
+    'Kéo | Thời trang / Thiết kế | ✂️',
+    'Máy ảnh | Nhiếp ảnh gia | 📷',
+    'Kính soi / gương | Làm đẹp | 🔍',
+    'La bàn | Du lịch / Khám phá | 🧭',
+    'Vợt đồ chơi | Thể thao / Vận động viên | 🏸',
+    'Túi vàng | Kinh doanh / Tài chính | 💰',
+    'Đồ chơi mô phỏng | Theo sở thích riêng của bé | 🧸',
   ].join('\n'),
   kids: [
     'Bin | trai', 'Bống | gái', 'Cà Rốt | trai', 'Su Su | gái', 'Mít | trai', 'Gạo | gái',
@@ -71,14 +93,14 @@ function load() {
 
 let state = load();
 const listeners = new Set();
-// Máy còn giữ dữ liệu mẫu cũ (8 nghề, bé Na) → chuyển sang mẫu mới (16 nghề, bé Linh).
+// Máy còn giữ dữ liệu mẫu cũ (8/16 nghề, bé Na) → chuyển sang mẫu mới (bộ bốc nghề 12 món, bé Linh).
 // Danh sách người dùng đã tự sửa thì giữ nguyên.
 {
   const s = state.settings;
   let changed = false;
-  if (s.careers === OLD_CAREERS) { s.careers = SAMPLE.careers; changed = true; }
+  if (OLD_CAREER_LISTS.includes(s.careers)) { s.careers = SAMPLE.careers; changed = true; }
   if (s.babyName === 'Na') { s.babyName = SAMPLE.babyName; changed = true; }
-  ['voteUrl', 'ownerPin', 'faceTracking', 'sheetUrl'].forEach((k) => { if (k in s) { delete s[k]; changed = true; } });
+  ['voteUrl', 'ownerPin', 'faceTracking'].forEach((k) => { if (k in s) { delete s[k]; changed = true; } });
   if (changed) { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* bỏ qua */ } }
 }
 
@@ -95,9 +117,12 @@ export function onChange(fn) { listeners.add(fn); return () => listeners.delete(
 
 export function resetTree() { update((s) => { s.tree = { items: [], lit: false }; }); }
 export function resetOven() { update((s) => { s.oven = { winners: [], absent: [] }; }); }
-// Khôi phục danh sách mẫu nhưng giữ nguyên link Google Form và ảnh QR
+// Khôi phục danh sách mẫu nhưng giữ nguyên link Google Form, ảnh QR, link Sheet
 export function resetSettingsToSample() {
-  update((s) => { s.settings = { ...SAMPLE, formUrl: s.settings.formUrl, qrImage: s.settings.qrImage }; });
+  update((s) => {
+    const { formUrl, qrImage, sheetUrl, videoName, videoSize } = s.settings;
+    s.settings = { ...SAMPLE, formUrl, qrImage, sheetUrl, videoName, videoSize };
+  });
 }
 export function resetPick() { update((s) => { s.pick = { career: '', at: 0 }; }); }
 
@@ -132,27 +157,44 @@ export function slug(str) {
 
 // Thứ tự quan trọng: cụm cụ thể đứng trước ("kỹ sư phần mềm" là lập trình viên, không phải kỹ sư xây dựng)
 const CAREER_KEYS = [
-  ['lap trinh', 'coder'], ['phan mem', 'coder'], ['cong nghe thong tin', 'coder'], ['coder', 'coder'], ['developer', 'coder'],
+  ['lap trinh', 'coder'], ['phan mem', 'coder'], ['cong nghe', 'coder'], ['coder', 'coder'], ['developer', 'coder'],
   ['phi cong', 'pilot'], ['tiep vien', 'pilot'],
   ['khoa hoc', 'scientist'], ['nghien cuu', 'scientist'],
   ['kien truc', 'architect'],
   ['ky su', 'engineer'], ['xay dung', 'engineer'],
+  ['ke toan', 'accountant'],
   ['doanh nhan', 'business'], ['kinh doanh', 'business'], ['giam doc', 'business'], ['ngan hang', 'business'],
-  ['cau thu', 'football'], ['bong da', 'football'], ['van dong vien', 'football'], ['the thao', 'football'],
+  ['tai chinh', 'accountant'],
+  ['cau thu', 'football'], ['bong da', 'football'],
+  ['the thao', 'athlete'], ['van dong vien', 'athlete'], ['cau long', 'athlete'], ['tennis', 'athlete'],
   ['luat su', 'lawyer'], ['tham phan', 'lawyer'],
   ['bac si', 'doctor'], ['y ta', 'doctor'], ['nha si', 'doctor'],
   ['phi hanh gia', 'astronaut'],
   ['dau bep', 'chef'], ['tho lam banh', 'chef'],
   ['cuu hoa', 'firefighter'],
-  ['hoa si', 'painter'],
-  ['ca si', 'singer'], ['nhac si', 'singer'],
+  ['hoa si', 'painter'], ['nghe thuat', 'painter'],
+  ['ca si', 'singer'], ['nhac si', 'singer'], ['mc', 'singer'], ['dan chuong trinh', 'singer'],
   ['canh sat', 'police'], ['cong an', 'police'],
   ['giao vien', 'teacher'], ['co giao', 'teacher'], ['thay giao', 'teacher'],
+  ['thoi trang', 'fashion'], ['thiet ke', 'fashion'], ['may mac', 'fashion'],
+  ['nhiep anh', 'photographer'], ['quay phim', 'photographer'],
+  ['lam dep', 'beauty'], ['trang diem', 'beauty'],
+  ['du lich', 'explorer'], ['kham pha', 'explorer'], ['tham hiem', 'explorer'],
+  ['so thich', 'toy'], ['do choi', 'toy'],
 ];
-export function careerKey(name) {
-  const n = normalize(name);
-  const hit = CAREER_KEYS.find(([k]) => n.includes(k));
-  return hit ? hit[1] : 'generic';
+// Tên món đồ trong mâm bốc nghề — dùng khi tên nghề không nhận ra
+const ITEM_KEYS = [
+  ['micro', 'singer'], ['laptop', 'coder'], ['ong nghe', 'doctor'], ['hop mau', 'painter'], ['but mau', 'painter'],
+  ['may anh', 'photographer'], ['guong', 'beauty'], ['la ban', 'explorer'], ['vot', 'athlete'],
+  ['tui vang', 'business'], ['tien', 'business'], ['gau bong', 'toy'], ['ban tinh', 'accountant'],
+];
+export function careerKey(name, item = '') {
+  const find = (list, s) => {
+    const n = ` ${normalize(s).replace(/[^a-z0-9]+/g, ' ')} `;
+    const hit = list.find(([k]) => n.includes(` ${k} `));
+    return hit && hit[1];
+  };
+  return find(CAREER_KEYS, name) || find(ITEM_KEYS, item) || 'generic';
 }
 
 // Tên bé để hiện to trên màn hình. Bỏ trống → "Bé yêu".
@@ -166,11 +208,26 @@ export function babyPhrase() {
   return /^bé(\s|$)/.test(n.normalize('NFC').toLowerCase()) ? n : `bé ${n}`;
 }
 
+// Mỗi dòng: "Món đồ | Nghề | biểu tượng" (bộ bốc nghề) hoặc kiểu cũ "Nghề | biểu tượng"
+const isEmoji = (s) => !!s && !/[\p{L}\p{N}]/u.test(s);
 export function careers() {
   return lines(state.settings.careers).map((l) => {
-    const [name, emoji = ''] = parts(l);
-    return { name, emoji, key: careerKey(name), slug: slug(name) };
+    const p = parts(l);
+    let item = '', name, emoji = '';
+    if (p.length >= 3) [item, name, emoji] = p;
+    else if (p.length === 2 && !isEmoji(p[1])) [item, name] = p;
+    else [name, emoji = ''] = p;
+    name = name || item;
+    // Tên hiện trên ô / Form: "Micro – Ca sĩ / MC"
+    const label = item && normalize(item) !== normalize(name) ? `${item} – ${name}` : name;
+    return { item, name, emoji, label, formLabel: emoji ? `${emoji} ${label}` : label, key: careerKey(name, item), slug: slug(label) };
   });
+}
+
+// Món bé đã bốc (chọn sẵn trong Cài đặt). Không có / không còn trong danh sách → null
+export function babyPickCareer() {
+  const v = state.settings.babyPick || '';
+  return v ? careers().find((c) => c.slug === v) || null : null;
 }
 
 // Mỗi dòng: "Tên bé" hoặc "Tên bé | trai/gái"

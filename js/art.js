@@ -153,6 +153,59 @@ const HATS = {
     <path d="M38 180 Q150 148 262 180 L260 198 Q150 168 40 198 Z" fill="#fdfdfd" stroke="${O}" stroke-width="4.5" stroke-linejoin="round"/>
     <path d="M44 189 Q150 160 256 189" stroke="#2f7d5b" stroke-width="5" fill="none"/>`,
 
+  // ---- Bộ bốc nghề thôi nôi ----
+  // Kế toán: không đội mũ, đeo kính
+  accountant: '',
+
+  // Thời trang: mũ rộng vành, dải ruy băng đỏ và bông hoa
+  fashion: `
+    <ellipse cx="150" cy="172" rx="142" ry="22" fill="#f6e3c4" stroke="${O}" stroke-width="5"/>
+    <path d="M80 172 Q78 90 150 86 Q222 90 220 172 Z" fill="#f6e3c4" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M82 148 Q150 134 218 148 L219 170 Q150 158 81 170 Z" fill="#d6423a" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>
+    <g transform="translate(204 150)">
+      ${[0, 72, 144, 216, 288].map((a) => `<circle cx="${(Math.cos((a * Math.PI) / 180) * 15).toFixed(1)}" cy="${(Math.sin((a * Math.PI) / 180) * 15).toFixed(1)}" r="12" fill="#f7a8c4" stroke="${O}" stroke-width="3.5"/>`).join('')}
+      <circle r="9" fill="#ffd25e" stroke="${O}" stroke-width="3.5"/>
+    </g>
+    <path d="M104 106 Q96 124 98 140" stroke="#fff6e6" stroke-width="7" fill="none" stroke-linecap="round"/>`,
+
+  // Nhiếp ảnh gia: mũ lưỡi trai đội ngược màu mù tạt
+  photographer: `
+    <path d="M62 176 Q60 94 150 88 Q240 94 238 176 Z" fill="#e9a23b" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M150 90 V170" stroke="#d6912e" stroke-width="5"/>
+    <path d="M66 168 Q22 168 6 186 Q34 198 76 188 Z" fill="#d6912e" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
+    <rect x="58" y="166" width="184" height="20" rx="8" fill="#d6912e" stroke="${O}" stroke-width="4.5"/>
+    <circle cx="150" cy="90" r="9" fill="#d6423a" stroke="${O}" stroke-width="3.5"/>
+    <path d="M96 112 Q86 130 88 156" stroke="#f6c77a" stroke-width="7" fill="none" stroke-linecap="round"/>`,
+
+  // Làm đẹp: nơ hồng to trên đầu
+  beauty: `
+    <g transform="translate(150 128)">
+      <path d="M-8 10 L-44 66 L-22 60 L-14 80 L4 16 Z M8 10 L44 66 L22 60 L14 80 L-4 16 Z" fill="#e0609a" stroke="${O}" stroke-width="4.5" stroke-linejoin="round"/>
+      <path d="M0 0 C-30 -56 -108 -44 -90 12 C-78 46 -30 28 0 0 Z" fill="#f27fa8" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M0 0 C30 -56 108 -44 90 12 C78 46 30 28 0 0 Z" fill="#f27fa8" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M-72 -12 Q-62 -30 -40 -28 M72 -12 Q62 -30 40 -28" stroke="#ffd0e2" stroke-width="7" fill="none" stroke-linecap="round"/>
+      <circle r="18" fill="#e0609a" stroke="${O}" stroke-width="5"/>
+    </g>
+    ${sparkle(40, 70, 0.9)}${sparkle(262, 64, 0.8, '#fbe7b5')}`,
+
+  // Du lịch / khám phá: mũ thám hiểm
+  explorer: `
+    <ellipse cx="150" cy="172" rx="130" ry="20" fill="#c9a66b" stroke="${O}" stroke-width="5"/>
+    <path d="M62 170 Q58 72 150 66 Q242 72 238 170 Z" fill="#dcbc80" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M64 148 Q150 132 236 148 L237 168 Q150 154 63 168 Z" fill="#7a4e2c" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>
+    <circle cx="150" cy="68" r="10" fill="#c9a66b" stroke="${O}" stroke-width="4"/>
+    <path d="M98 94 Q84 118 86 142" stroke="#f0dcae" stroke-width="8" fill="none" stroke-linecap="round"/>`,
+
+  // Thể thao: băng đô xanh
+  athlete: `
+    <path d="M38 180 Q150 148 262 180 L260 198 Q150 168 40 198 Z" fill="#3f8fd9" stroke="${O}" stroke-width="4.5" stroke-linejoin="round"/>
+    <path d="M44 189 Q150 160 256 189" stroke="#fdfdfd" stroke-width="5" fill="none"/>`,
+
+  // Đồ chơi / sở thích: bờm tai gấu
+  toy: `
+    ${[70, 230].map((x) => `<circle cx="${x}" cy="118" r="36" fill="#a8703f" stroke="${O}" stroke-width="5"/><circle cx="${x}" cy="118" r="19" fill="#e9b98a"/>`).join('')}
+    ${tube('M40 190 Q150 118 260 190', '#f2c46d', 11)}`,
+
   generic: `
     <defs><linearGradient id="crownG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset="1" stop-color="#e0a940"/></linearGradient></defs>
     <path d="M40 180 L26 78 L92 126 L150 50 L208 126 L274 78 L260 180 Z" fill="url(#crownG)" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
@@ -294,12 +347,107 @@ const PROPS = {
     </g>
     ${sparkle(160, 50, 0.7)}`,
 
+  // Kinh doanh: túi vàng
   business: `
-    <path d="M74 66 V52 Q74 42 84 42 H116 Q126 42 126 52 V66" fill="none" stroke="${O}" stroke-width="9"/>
-    <rect x="28" y="64" width="144" height="98" rx="12" fill="#8a5a33" stroke="${O}" stroke-width="5"/>
-    <path d="M28 104 H172" stroke="#6b4428" stroke-width="5"/>
-    <rect x="88" y="94" width="24" height="20" rx="3" fill="#f2c46d" stroke="${O}" stroke-width="3"/>
-    <path d="M44 80 Q60 72 80 74" stroke="#b07a4a" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+    <ellipse cx="36" cy="178" rx="20" ry="9" fill="#f2c46d" stroke="${O}" stroke-width="4"/>
+    <ellipse cx="168" cy="180" rx="20" ry="9" fill="#f2c46d" stroke="${O}" stroke-width="4"/>
+    <path d="M74 64 Q16 100 28 150 Q38 188 100 188 Q162 188 172 150 Q184 100 126 64 Z" fill="#f2c46d" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M68 62 Q52 38 74 32 Q100 46 126 32 Q148 38 132 62 Z" fill="#e0a940" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
+    ${tube('M70 66 H130', '#d6423a', 8)}
+    <path d="M118 108 Q112 98 100 98 Q84 98 84 112 Q84 124 100 126 Q116 128 116 142 Q116 156 100 156 Q86 156 80 146 M100 88 V166" stroke="#b8862f" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M48 116 Q48 96 64 84" stroke="#fff3c4" stroke-width="7" fill="none" stroke-linecap="round"/>
+    ${sparkle(170, 46, 0.9)}`,
+
+  // Kế toán: máy tính bỏ túi
+  accountant: `
+    <rect x="44" y="22" width="112" height="160" rx="14" fill="#3f4a5e" stroke="${O}" stroke-width="5"/>
+    <rect x="58" y="36" width="84" height="36" rx="5" fill="#cfe9c2" stroke="${O}" stroke-width="3.5"/>
+    <path d="M100 44 V64 M112 44 H126 V54 H112 V64 H126" stroke="#2f5a3a" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    ${[88, 112, 136, 160].map((y, r) => [66, 100, 134].map((x, c) => `<rect x="${x - 12}" y="${y - 9}" width="24" height="17" rx="4" fill="${c === 2 ? '#f28c28' : r === 3 && c === 0 ? '#d6423a' : '#e6ebf2'}" stroke="${O}" stroke-width="2.5"/>`).join('')).join('')}
+    ${sparkle(172, 30, 0.8)}`,
+
+  // Thời trang: kéo cắt vải
+  fashion: `
+    <g transform="rotate(-24 100 100)">
+      <path d="M82 132 L124 24 Q132 26 130 36 L94 134 Z" fill="#dfe5ee" stroke="${O}" stroke-width="4.5" stroke-linejoin="round"/>
+      <path d="M118 132 L76 24 Q68 26 70 36 L106 134 Z" fill="#eef2f7" stroke="${O}" stroke-width="4.5" stroke-linejoin="round"/>
+      ${tube('M88 132 Q80 140 76 146', '#e05a9a', 9)}${tube('M112 132 Q120 140 124 146', '#e05a9a', 9)}
+      <circle cx="68" cy="160" r="20" fill="none" stroke="${O}" stroke-width="17"/><circle cx="68" cy="160" r="20" fill="none" stroke="#e05a9a" stroke-width="10"/>
+      <circle cx="132" cy="160" r="20" fill="none" stroke="${O}" stroke-width="17"/><circle cx="132" cy="160" r="20" fill="none" stroke="#e05a9a" stroke-width="10"/>
+      <circle cx="100" cy="88" r="7" fill="#f2c46d" stroke="${O}" stroke-width="3"/>
+    </g>
+    ${sparkle(170, 40, 0.8, '#fbe7b5')}`,
+
+  // Nhiếp ảnh gia: máy ảnh
+  photographer: `
+    <rect x="56" y="42" width="42" height="24" rx="5" fill="#3f4a5e" stroke="${O}" stroke-width="4"/>
+    <rect x="20" y="58" width="160" height="106" rx="16" fill="#2e3440" stroke="${O}" stroke-width="5"/>
+    <rect x="23" y="80" width="154" height="58" fill="#7a4e2c"/>
+    <circle cx="100" cy="111" r="42" fill="#c9d1dd" stroke="${O}" stroke-width="5"/>
+    <circle cx="100" cy="111" r="29" fill="#1d222c" stroke="${O}" stroke-width="4"/>
+    <circle cx="100" cy="111" r="15" fill="#3f6fa8"/>
+    <circle cx="92" cy="103" r="6" fill="#fff" opacity=".85"/>
+    <rect x="138" y="66" width="26" height="12" rx="3" fill="#fff3c4" stroke="${O}" stroke-width="3"/>
+    <circle cx="42" cy="70" r="6" fill="#d6423a" stroke="${O}" stroke-width="3"/>
+    ${sparkle(174, 34, 0.9)}`,
+
+  // Làm đẹp: gương cầm tay
+  beauty: `
+    <rect x="89" y="120" width="22" height="70" rx="10" fill="#f27fa8" stroke="${O}" stroke-width="5"/>
+    <circle cx="100" cy="74" r="58" fill="#f27fa8" stroke="${O}" stroke-width="5"/>
+    <circle cx="100" cy="74" r="44" fill="#dff1fb" stroke="${O}" stroke-width="4"/>
+    <path d="M74 60 Q82 42 102 38" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round"/>
+    <path d="M118 96 Q124 88 128 78" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/>
+    <path d="M100 132 C96 126 88 128 90 136 C92 142 100 146 100 146 C100 146 108 142 110 136 C112 128 104 126 100 132 Z" fill="#fdf3df"/>
+    ${sparkle(170, 30, 0.9)}${sparkle(30, 150, 0.7, '#fbe7b5')}`,
+
+  // Du lịch / khám phá: la bàn
+  explorer: `
+    <circle cx="100" cy="30" r="12" fill="none" stroke="${O}" stroke-width="12"/><circle cx="100" cy="30" r="12" fill="none" stroke="#d9a441" stroke-width="6"/>
+    <circle cx="100" cy="108" r="70" fill="#f2c46d" stroke="${O}" stroke-width="5"/>
+    <circle cx="100" cy="108" r="56" fill="#fdf6e7" stroke="${O}" stroke-width="4"/>
+    <path d="M100 56 V66 M100 150 V160 M48 108 H58 M142 108 H152" stroke="${O}" stroke-width="4" stroke-linecap="round"/>
+    <path d="M100 62 L113 108 L87 108 Z" fill="#d6423a" stroke="${O}" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M100 154 L113 108 L87 108 Z" fill="#3f8fd9" stroke="${O}" stroke-width="3.5" stroke-linejoin="round"/>
+    <circle cx="100" cy="108" r="7" fill="${O}"/>
+    <path d="M58 82 Q66 64 84 58" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" opacity=".9"/>`,
+
+  // Thể thao: vợt cầu lông + quả cầu
+  athlete: `
+    <defs><clipPath id="rkt"><ellipse cx="100" cy="58" rx="36" ry="46"/></clipPath></defs>
+    <g transform="rotate(-28 100 110)">
+      <rect x="91" y="112" width="18" height="78" rx="7" fill="#d6423a" stroke="${O}" stroke-width="4"/>
+      <rect x="96" y="96" width="8" height="20" fill="#c9d1dd" stroke="${O}" stroke-width="3"/>
+      <ellipse cx="100" cy="58" rx="36" ry="46" fill="#fdfdfd" fill-opacity=".45"/>
+      <g clip-path="url(#rkt)" stroke="#9aa6b8" stroke-width="2.5">
+        <path d="M70 0 V120 M82 0 V120 M94 0 V120 M106 0 V120 M118 0 V120 M130 0 V120 M50 22 H150 M50 34 H150 M50 46 H150 M50 58 H150 M50 70 H150 M50 82 H150 M50 94 H150"/>
+      </g>
+      <ellipse cx="100" cy="58" rx="40" ry="50" fill="none" stroke="${O}" stroke-width="13"/>
+      <ellipse cx="100" cy="58" rx="40" ry="50" fill="none" stroke="#3f8fd9" stroke-width="7"/>
+    </g>
+    <g transform="translate(160 146) rotate(30)">
+      <path d="M-14 -4 L-22 -40 L22 -40 L14 -4 Z" fill="#fdfdfd" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M-7 -6 L-9 -38 M7 -6 L9 -38" stroke="#c9d1dd" stroke-width="3"/>
+      <path d="M-15 -4 H15 Q15 14 0 14 Q-15 14 -15 -4 Z" fill="#f2c46d" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>
+    </g>`,
+
+  // Đồ chơi mô phỏng / sở thích: gấu bông
+  toy: `
+    <ellipse cx="100" cy="148" rx="46" ry="40" fill="#c08850" stroke="${O}" stroke-width="5"/>
+    <ellipse cx="100" cy="154" rx="26" ry="24" fill="#f0d2a8"/>
+    <circle cx="56" cy="138" r="16" fill="#c08850" stroke="${O}" stroke-width="4.5"/>
+    <circle cx="144" cy="138" r="16" fill="#c08850" stroke="${O}" stroke-width="4.5"/>
+    <ellipse cx="72" cy="184" rx="18" ry="13" fill="#c08850" stroke="${O}" stroke-width="4.5"/>
+    <ellipse cx="128" cy="184" rx="18" ry="13" fill="#c08850" stroke="${O}" stroke-width="4.5"/>
+    <circle cx="62" cy="40" r="19" fill="#c08850" stroke="${O}" stroke-width="4.5"/><circle cx="62" cy="40" r="9" fill="#f0d2a8"/>
+    <circle cx="138" cy="40" r="19" fill="#c08850" stroke="${O}" stroke-width="4.5"/><circle cx="138" cy="40" r="9" fill="#f0d2a8"/>
+    <circle cx="100" cy="76" r="44" fill="#c08850" stroke="${O}" stroke-width="5"/>
+    <ellipse cx="100" cy="92" rx="20" ry="15" fill="#f0d2a8"/>
+    <ellipse cx="100" cy="86" rx="7" ry="5" fill="${O}"/>
+    <path d="M92 98 Q100 104 108 98" stroke="${O}" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <circle cx="84" cy="70" r="5" fill="${O}"/><circle cx="116" cy="70" r="5" fill="${O}"/>
+    <path d="M100 120 L84 110 L84 132 Z M100 120 L116 110 L116 132 Z" fill="#d6423a" stroke="${O}" stroke-width="3.5" stroke-linejoin="round"/>
+    <circle cx="100" cy="121" r="5" fill="#d6423a" stroke="${O}" stroke-width="3"/>`,
 
   football: `
     <circle cx="100" cy="104" r="66" fill="#fdfdfd" stroke="${O}" stroke-width="5"/>
@@ -443,6 +591,48 @@ const OUTFITS = {
     <path d="M246 414 L252 370 L258 414 Z" fill="#ffd36b" stroke="${O}" stroke-width="3" stroke-linejoin="round"/>
     <rect x="234" y="408" width="44" height="40" rx="6" fill="#d6912e" stroke="${O}" stroke-width="4"/>
     <path d="M132 470 H192" stroke="#fdf3df" stroke-width="5" stroke-dasharray="6 6"/>`, GLASSES],
+  // ---- Bộ bốc nghề thôi nôi ----
+  accountant: ['#7a9cc6', '#6a8cb6', `
+    <path d="M172 322 L200 352 L228 322 Z" fill="#fdfdfd" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M200 352 L190 366 L200 440 L210 366 Z" fill="#d6423a" stroke="${O}" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M246 404 V384 M260 404 V388" stroke="${O}" stroke-width="10" stroke-linecap="round"/>
+    <path d="M246 404 V384" stroke="#f2c46d" stroke-width="5" stroke-linecap="round"/><path d="M260 404 V388" stroke="#d6423a" stroke-width="5" stroke-linecap="round"/>
+    <rect x="234" y="398" width="40" height="34" rx="5" fill="#6a8cb6" stroke="${O}" stroke-width="4"/>`, GLASSES],
+  fashion: ['#e77fa8', '#d86e98', `
+    <path d="M162 326 Q150 400 158 474 M238 326 Q250 400 242 474" stroke="${O}" stroke-width="21" fill="none" stroke-linecap="round"/>
+    <path d="M162 326 Q150 400 158 474 M238 326 Q250 400 242 474" stroke="#ffd36b" stroke-width="14" fill="none" stroke-linecap="round"/>
+    <path d="M162 326 Q150 400 158 474 M238 326 Q250 400 242 474" stroke="${O}" stroke-width="14" fill="none" stroke-dasharray="2 9" opacity=".7"/>
+    <circle cx="200" cy="384" r="7" fill="#fdf6e7" stroke="${O}" stroke-width="3"/><circle cx="200" cy="424" r="7" fill="#fdf6e7" stroke="${O}" stroke-width="3"/><circle cx="200" cy="464" r="7" fill="#fdf6e7" stroke="${O}" stroke-width="3"/>`],
+  photographer: ['#5c6b4f', '#4f5d43', `
+    <path d="M172 322 L200 346 L228 322 Z" fill="#fdf3df" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>
+    <rect x="122" y="428" width="48" height="38" rx="5" fill="#4f5d43" stroke="${O}" stroke-width="4"/>
+    <rect x="230" y="428" width="48" height="38" rx="5" fill="#4f5d43" stroke="${O}" stroke-width="4"/>
+    <path d="M124 442 H168 M232 442 H276" stroke="${O}" stroke-width="3"/>
+    <path d="M150 328 L262 486" stroke="${O}" stroke-width="16" stroke-linecap="round"/>
+    <path d="M150 328 L262 486" stroke="#7a4e2c" stroke-width="9" stroke-linecap="round"/>`],
+  beauty: ['#f3a6c0', '#e695b1', `
+    <path d="M158 324 Q170 352 186 328 Q200 354 214 328 Q230 352 242 324 Z" fill="#fdfdfd" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M200 430 C192 416 172 420 176 438 C180 452 200 464 200 464 C200 464 220 452 224 438 C228 420 208 416 200 430 Z" fill="#d6423a" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>
+    ${sparkle(144, 396, 0.9, '#fdfdfd')}${sparkle(258, 470, 0.8, '#fdfdfd')}${sparkle(262, 384, 0.6, '#ffd770')}`],
+  explorer: ['#c9a66b', '#b8955b', `
+    <path d="M150 330 V500 M250 330 V500" stroke="${O}" stroke-width="19"/>
+    <path d="M150 330 V500 M250 330 V500" stroke="#7a4e2c" stroke-width="12"/>
+    <path d="M168 324 Q200 350 232 324" stroke="${O}" stroke-width="18" fill="none" stroke-linecap="round"/>
+    <path d="M168 324 Q200 350 232 324" stroke="#d6423a" stroke-width="11" fill="none" stroke-linecap="round"/>
+    <rect x="170" y="400" width="26" height="30" rx="4" fill="#b8955b" stroke="${O}" stroke-width="3.5"/>
+    <rect x="204" y="400" width="26" height="30" rx="4" fill="#b8955b" stroke="${O}" stroke-width="3.5"/>
+    <path d="M170 410 H196 M204 410 H230" stroke="${O}" stroke-width="3"/>`],
+  athlete: ['#3f8fd9', '#357fc6', `
+    <path d="M178 322 L200 346 L222 322" stroke="#fdfdfd" stroke-width="8" fill="none" stroke-linejoin="round"/>
+    <path d="M190 406 L202 396 V454" stroke="#fdfdfd" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M122 342 L114 500 M278 342 L286 500" stroke="#fdfdfd" stroke-width="7"/>`],
+  toy: ['#f6b26b', '#e9a25a', `
+    <path d="M164 330 L172 386 M236 330 L228 386" stroke="${O}" stroke-width="17" stroke-linecap="round"/>
+    <path d="M164 330 L172 386 M236 330 L228 386" stroke="#3f8fd9" stroke-width="10" stroke-linecap="round"/>
+    <path d="M96 456 H304 L307 500 H93 Z" fill="#3f8fd9" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>
+    <rect x="156" y="380" width="88" height="80" rx="10" fill="#3f8fd9" stroke="${O}" stroke-width="4"/>
+    <circle cx="172" cy="394" r="6" fill="#f2c46d" stroke="${O}" stroke-width="2.5"/><circle cx="228" cy="394" r="6" fill="#f2c46d" stroke="${O}" stroke-width="2.5"/>
+    <path d="M200 420 C194 410 180 413 183 426 C186 436 200 444 200 444 C200 444 214 436 217 426 C220 413 206 410 200 420 Z" fill="#d6423a" stroke="${O}" stroke-width="3.5" stroke-linejoin="round"/>`],
   generic: ['#c8473f', '#b63c35', `
     <path d="M104 420 H296" stroke="#fdf6e7" stroke-width="20"/>
     <path d="M104 420 l12 -8 l12 8 l12 -8 l12 8 l12 -8 l12 8 l12 -8 l12 8 l12 -8 l12 8 l12 -8 l12 8 l12 -8 l12 8 l12 -8 l12 8" stroke="#2f7d5b" stroke-width="5" fill="none" stroke-linejoin="round"/>

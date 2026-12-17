@@ -57,13 +57,12 @@
   max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-family: var(--font-round); font-weight: 800; font-size: clamp(.78rem, min(1.15vw, 2.1vh), 1.15rem); color: var(--berry-deep);
 }
-.job-name .em { font-family: var(--font-emoji); }
-.job-votes {
-  position: absolute; top: -8px; right: -6px; z-index: 2; min-width: 1.9em; padding: 1px 8px; border-radius: 999px;
-  font-family: var(--font-round); font-weight: 800; font-size: clamp(.8rem, 1.1vw, 1.05rem); text-align: center;
-  color: var(--cream); background: var(--berry); box-shadow: 0 0 0 2px #fff, 0 3px 6px rgba(0, 0, 0, .3);
+.job-name .em, .rv-career .em, .bar-label .em { font-family: var(--font-emoji); }
+.job-sub {
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.2;
+  font-family: var(--font-hand); font-weight: 700; font-size: clamp(.7rem, min(.95vw, 1.8vh), .98rem); color: #6e5440;
 }
-.job.lead .job-votes { color: #5a3412; background: linear-gradient(180deg, #ffe08a, var(--gold-deep)); }
+.owner-warn { margin: -4px 0 0; font-size: .85rem; line-height: 1.3; color: #ffd98a; text-align: center; }
 
 /* Vòng sáng gacha: bật tức thì, tắt mờ dần → để lại vệt sáng nối đuôi */
 .g1-main.spinning .job { opacity: .72; }
@@ -83,7 +82,9 @@
 
 /* ---------- Công bố ---------- */
 .rv-wrap { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); align-items: center; gap: clamp(20px, 4vw, 64px); }
+.rv-wrap:has(.rv-board:not([hidden])) { grid-template-columns: minmax(0, .62fr) minmax(0, 1fr) minmax(0, .9fr); gap: clamp(14px, 2.4vw, 40px); }
 .rv-kid { height: min(72vh, 100%); max-height: 660px; min-height: 0; display: grid; place-items: center; }
+.rv-info { min-width: 0; }
 .rv-kid svg { width: 100%; height: 100%; filter: url(#sticker) drop-shadow(0 12px 18px rgba(0, 0, 0, .35)); animation: rvPop .9s cubic-bezier(.3, 1.5, .5, 1) both; }
 @keyframes rvPop { from { opacity: 0; scale: .6; rotate: -6deg; } to { opacity: 1; scale: 1; rotate: 0deg; } }
 .rv-kicker { margin: 0; font-family: var(--font-hand); font-weight: 700; font-size: clamp(1.2rem, 2.2vw, 1.9rem); color: var(--gold-pale); }
@@ -93,13 +94,78 @@
   text-shadow: 0 5px 0 var(--berry-deep), 0 0 34px rgba(255, 200, 100, .45);
   animation: rvPop .9s cubic-bezier(.3, 1.5, .5, 1) .15s both;
 }
+.rv-wrap:has(.rv-board:not([hidden])) .rv-career { font-size: clamp(2.4rem, min(5vw, 10vh), 5rem); }
 .rv-career, .rv-kicker { overflow-wrap: anywhere; }
+.rv-job { margin: 0 0 clamp(8px, 2vh, 18px); font-family: var(--font-round); font-weight: 700; font-size: clamp(1.1rem, min(1.9vw, 3.4vh), 1.8rem); color: var(--cream); }
+.rv-job b { color: var(--candle); }
+.rv-job:empty { display: none; }
 .rv-stat { margin: 0 0 10px; font-family: var(--font-round); font-weight: 800; font-size: clamp(1.2rem, 2vw, 1.8rem); color: var(--cream); }
-.rv-stat b { font-size: 1.3em; color: var(--candle); }
-.rv-names { display: flex; flex-wrap: wrap; gap: 8px; max-height: 22vh; overflow: hidden; }
-.rv-names .chip { cursor: default; border: 0; background: var(--cream); color: var(--berry-deep); font-family: var(--font-hand); font-weight: 700; box-shadow: 0 0 0 2px #fff; }
-.rv-names .chip.more { background: var(--berry); color: var(--cream); }
-.rv-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: clamp(14px, 3vh, 26px); }
+.rv-stat.muted { color: var(--muted); font-weight: 700; }
+.rv-score { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.rv-score > p { flex: 1 1 100%; }
+.rv-count { margin: 0; font-family: var(--font-round); font-weight: 800; font-size: clamp(1.2rem, min(2vw, 3.6vh), 1.9rem); color: var(--cream); }
+.rv-count b { font-size: 1.9em; color: var(--candle); text-shadow: 0 3px 0 var(--berry-deep); }
+.rv-count span { font-size: 1.1em; color: var(--gold-pale); }
+.rv-note { margin: 0; font-family: var(--font-hand); font-weight: 700; font-size: 1.1rem; color: var(--gold-pale); }
+.rv-err { margin: 0; font-size: .95rem; color: #ffb4a8; }
+.rv-fast {
+  margin-top: clamp(10px, 2vh, 18px); padding: clamp(10px, 1.8vh, 16px) 20px; border-radius: 20px;
+  display: flex; flex-direction: column; gap: 2px; color: var(--ink);
+  background: linear-gradient(180deg, #fff6dc, #ffe3a0); box-shadow: 0 0 0 4px #fff, 0 0 0 8px var(--gold-deep), 0 14px 30px rgba(0, 0, 0, .35);
+  animation: rvPop .8s cubic-bezier(.3, 1.5, .5, 1) both;
+}
+.fast-kicker { font-family: var(--font-round); font-weight: 800; font-size: clamp(.95rem, 1.4vw, 1.25rem); color: var(--berry-deep); }
+.fast-name { font-family: var(--font-script); font-weight: 700; line-height: 1.1; font-size: clamp(2rem, min(4vw, 7.5vh), 3.6rem); color: var(--berry); overflow-wrap: anywhere; }
+.fast-meta { font-family: var(--font-round); font-weight: 700; font-size: clamp(.9rem, 1.2vw, 1.1rem); color: #6e5440; }
+.rv-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: clamp(12px, 2.6vh, 24px); }
+
+/* Bảng khách đoán: số người đoán từng món + danh sách người trúng */
+.rv-board {
+  align-self: stretch; min-height: 0; display: flex; flex-direction: column; gap: 6px;
+  padding: clamp(10px, 1.8vh, 18px) 16px; border-radius: 20px; background: rgba(8, 23, 15, .5); border: 1px solid var(--line);
+}
+.rv-h { margin: 0; font-family: var(--font-round); font-weight: 800; font-size: clamp(.95rem, 1.3vw, 1.2rem); color: var(--gold-pale); }
+.rv-h + .rv-chart { margin-bottom: 6px; }
+.rv-h:first-child { display: flex; align-items: baseline; gap: 6px; }
+.rv-total { color: var(--muted); font-weight: 600; }
+.rv-reread { margin-left: auto; }
+.link-btn {
+  padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); background: transparent; cursor: pointer;
+  font: inherit; font-size: .8rem; font-weight: 700; color: var(--gold-pale);
+}
+.link-btn:hover { background: rgba(255, 255, 255, .08); }
+.rv-chart { display: flex; flex-direction: column; gap: clamp(2px, .5vh, 5px); }
+.bar { display: grid; grid-template-columns: minmax(0, 8.5em) 1fr 2em; align-items: center; gap: 8px; font-size: clamp(.75rem, min(1vw, 1.9vh), .98rem); }
+.bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--cream); }
+.bar-track { height: .8em; border-radius: 99px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+.bar-track i { display: block; height: 100%; border-radius: inherit; background: var(--pine-400, #5aa57d); transition: width .8s ease; }
+.bar-n { text-align: right; color: var(--gold-pale); }
+.bar.hit .bar-label, .bar.hit .bar-n { color: var(--candle); font-weight: 800; }
+.bar.hit .bar-track i { background: linear-gradient(90deg, #ffe08a, var(--gold-deep)); }
+.rv-winners {
+  flex: 1; min-height: 3em; margin: 0; padding: 0 0 0 1.8em; overflow-y: auto;
+  font-size: clamp(.85rem, min(1.1vw, 2vh), 1.05rem); color: var(--cream);
+}
+.rv-winners li { padding: 2px 0; }
+.rv-winners li::marker { color: var(--gold); font-weight: 700; }
+.rv-winners li.first { color: var(--candle); font-weight: 800; }
+.rv-winners li.empty { list-style: none; margin-left: -1.8em; color: var(--muted); }
+.w-name { margin-right: 8px; }
+.w-time { color: var(--muted); font-size: .88em; font-variant-numeric: tabular-nums; }
+
+/* ---------- Video bé bốc quà ---------- */
+.g1-video { position: fixed; inset: 0; z-index: 90; background: #000; animation: fadeIn .4s ease both; }
+.g1-video .vid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+.vid-bar {
+  position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 999px;
+  background: rgba(16, 41, 31, .88); border: 1px solid var(--line); opacity: 0; transition: opacity .4s;
+}
+.g1-video.awake .vid-bar, .vid-bar:hover, .g1-video.paused .vid-bar { opacity: 1; }
+.g1-video:not(.awake):not(.paused) { cursor: none; }
+.g1-video .ss-ico-play { display: none; }
+.g1-video.paused .ss-ico-play { display: block; }
+.g1-video.paused .ss-ico-pause { display: none; }
 
 /* ---------- Album ---------- */
 .album-grid {
@@ -141,6 +207,6 @@
   .g1-main { flex-direction: column; }
   .g1-side { flex: none; }
   .job-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: 170px; }
-  .rv-wrap { grid-template-columns: 1fr; }
+  .rv-wrap, .rv-wrap:has(.rv-board:not([hidden])) { grid-template-columns: 1fr; }
   .rv-kid { height: 40vh; }
 }

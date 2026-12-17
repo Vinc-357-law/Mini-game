@@ -17,21 +17,43 @@ const SAMPLE_GUESTS = [
   'Anh Tuấn | Bàn 7', 'Chị Ngọc | Bàn 7', 'Chú Phát | Bàn 8', 'Cô Vy | Bàn 8',
 ];
 
-const OLD_CAREERS = [
-  'Bác sĩ | 🩺', 'Phi hành gia | 🚀', 'Đầu bếp | 🍳', 'Lính cứu hỏa | 🚒',
-  'Họa sĩ | 🎨', 'Ca sĩ | 🎤', 'Cảnh sát | 👮', 'Giáo viên | 📚',
-].join('\n');
+// Các mẫu danh sách nghề cũ — máy còn giữ y nguyên thì tự chuyển sang bộ bốc nghề mới
+const OLD_CAREER_LISTS = [
+  [
+    'Bác sĩ | 🩺', 'Phi hành gia | 🚀', 'Đầu bếp | 🍳', 'Lính cứu hỏa | 🚒',
+    'Họa sĩ | 🎨', 'Ca sĩ | 🎤', 'Cảnh sát | 👮', 'Giáo viên | 📚',
+  ],
+  [
+    'Bác sĩ | 🩺', 'Phi hành gia | 🚀', 'Đầu bếp | 🍳', 'Lính cứu hỏa | 🚒',
+    'Họa sĩ | 🎨', 'Ca sĩ | 🎤', 'Cảnh sát | 👮', 'Giáo viên | 📚',
+    'Lập trình viên | 💻', 'Phi công | ✈️', 'Nhà khoa học | 🔬', 'Kỹ sư xây dựng | 👷',
+    'Doanh nhân | 💼', 'Cầu thủ bóng đá | ⚽', 'Luật sư | ⚖️', 'Kiến trúc sư | 📐',
+  ],
+].map((l) => l.join('\n'));
 
 const SAMPLE = {
   babyName: 'Linh',
   babyGender: 'girl',          // bé thôi nôi là bé gái / bé trai (hình trong Game 1)
   formUrl: '',                 // link Google Form (hiện chữ dưới mã QR; chưa có ảnh QR thì web tự vẽ QR từ link)
   qrImage: '',                 // ảnh mã QR chủ tiệc tự tạo (data URL)
+  sheetUrl: '',                // link Google Sheet câu trả lời của Form (để chấm ai đoán trúng)
+  babyPick: '',                // món bé đã bốc trong video (chọn sẵn, bí mật) — lưu theo slug của món
+  videoName: '',               // tên video bé bốc quà (tệp lưu trong IndexedDB, xem db.js)
+  videoSize: 0,
+  // Bộ bốc nghề thôi nôi — mỗi dòng: Món đồ | Nghề | biểu tượng
   careers: [
-    'Bác sĩ | 🩺', 'Phi hành gia | 🚀', 'Đầu bếp | 🍳', 'Lính cứu hỏa | 🚒',
-    'Họa sĩ | 🎨', 'Ca sĩ | 🎤', 'Cảnh sát | 👮', 'Giáo viên | 📚',
-    'Lập trình viên | 💻', 'Phi công | ✈️', 'Nhà khoa học | 🔬', 'Kỹ sư xây dựng | 👷',
-    'Doanh nhân | 💼', 'Cầu thủ bóng đá | ⚽', 'Luật sư | ⚖️', 'Kiến trúc sư | 📐',
+    'Micro | Ca sĩ / MC | 🎤',
+    'Laptop | Công nghệ / IT | 💻',
+    'Ống nghe | Bác sĩ | 🩺',
+    'Máy tính | Kế toán / Tài chính | 🧮',
+    'Hộp màu | Họa sĩ / Nghệ thuật | 🎨',
+    'Kéo | Thời trang / Thiết kế | ✂️',
+    'Máy ảnh | Nhiếp ảnh gia | 📷',
+    'Kính soi / gương | Làm đẹp | 🔍',
+    'La bàn | Du lịch / Khám phá | 🧭',
+    'Vợt đồ chơi | Thể thao / Vận động viên | 🏸',
+    'Túi vàng | Kinh doanh / Tài chính | 💰',
+    'Đồ chơi mô phỏng | Theo sở thích riêng của bé | 🧸',
   ].join('\n'),
   kids: [
     'Bin | trai', 'Bống | gái', 'Cà Rốt | trai', 'Su Su | gái', 'Mít | trai', 'Gạo | gái',
@@ -78,14 +100,14 @@ function load() {
 
 let state = load();
 const listeners = new Set();
-// Máy còn giữ dữ liệu mẫu cũ (8 nghề, bé Na) → chuyển sang mẫu mới (16 nghề, bé Linh).
+// Máy còn giữ dữ liệu mẫu cũ (8/16 nghề, bé Na) → chuyển sang mẫu mới (bộ bốc nghề 12 món, bé Linh).
 // Danh sách người dùng đã tự sửa thì giữ nguyên.
 {
   const s = state.settings;
   let changed = false;
-  if (s.careers === OLD_CAREERS) { s.careers = SAMPLE.careers; changed = true; }
+  if (OLD_CAREER_LISTS.includes(s.careers)) { s.careers = SAMPLE.careers; changed = true; }
   if (s.babyName === 'Na') { s.babyName = SAMPLE.babyName; changed = true; }
-  ['voteUrl', 'ownerPin', 'faceTracking', 'sheetUrl'].forEach((k) => { if (k in s) { delete s[k]; changed = true; } });
+  ['voteUrl', 'ownerPin', 'faceTracking'].forEach((k) => { if (k in s) { delete s[k]; changed = true; } });
   if (changed) { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* bỏ qua */ } }
 }
 
@@ -102,9 +124,12 @@ function onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 
 function resetTree() { update((s) => { s.tree = { items: [], lit: false }; }); }
 function resetOven() { update((s) => { s.oven = { winners: [], absent: [] }; }); }
-// Khôi phục danh sách mẫu nhưng giữ nguyên link Google Form và ảnh QR
+// Khôi phục danh sách mẫu nhưng giữ nguyên link Google Form, ảnh QR, link Sheet
 function resetSettingsToSample() {
-  update((s) => { s.settings = { ...SAMPLE, formUrl: s.settings.formUrl, qrImage: s.settings.qrImage }; });
+  update((s) => {
+    const { formUrl, qrImage, sheetUrl, videoName, videoSize } = s.settings;
+    s.settings = { ...SAMPLE, formUrl, qrImage, sheetUrl, videoName, videoSize };
+  });
 }
 function resetPick() { update((s) => { s.pick = { career: '', at: 0 }; }); }
 
@@ -139,27 +164,44 @@ function slug(str) {
 
 // Thứ tự quan trọng: cụm cụ thể đứng trước ("kỹ sư phần mềm" là lập trình viên, không phải kỹ sư xây dựng)
 const CAREER_KEYS = [
-  ['lap trinh', 'coder'], ['phan mem', 'coder'], ['cong nghe thong tin', 'coder'], ['coder', 'coder'], ['developer', 'coder'],
+  ['lap trinh', 'coder'], ['phan mem', 'coder'], ['cong nghe', 'coder'], ['coder', 'coder'], ['developer', 'coder'],
   ['phi cong', 'pilot'], ['tiep vien', 'pilot'],
   ['khoa hoc', 'scientist'], ['nghien cuu', 'scientist'],
   ['kien truc', 'architect'],
   ['ky su', 'engineer'], ['xay dung', 'engineer'],
+  ['ke toan', 'accountant'],
   ['doanh nhan', 'business'], ['kinh doanh', 'business'], ['giam doc', 'business'], ['ngan hang', 'business'],
-  ['cau thu', 'football'], ['bong da', 'football'], ['van dong vien', 'football'], ['the thao', 'football'],
+  ['tai chinh', 'accountant'],
+  ['cau thu', 'football'], ['bong da', 'football'],
+  ['the thao', 'athlete'], ['van dong vien', 'athlete'], ['cau long', 'athlete'], ['tennis', 'athlete'],
   ['luat su', 'lawyer'], ['tham phan', 'lawyer'],
   ['bac si', 'doctor'], ['y ta', 'doctor'], ['nha si', 'doctor'],
   ['phi hanh gia', 'astronaut'],
   ['dau bep', 'chef'], ['tho lam banh', 'chef'],
   ['cuu hoa', 'firefighter'],
-  ['hoa si', 'painter'],
-  ['ca si', 'singer'], ['nhac si', 'singer'],
+  ['hoa si', 'painter'], ['nghe thuat', 'painter'],
+  ['ca si', 'singer'], ['nhac si', 'singer'], ['mc', 'singer'], ['dan chuong trinh', 'singer'],
   ['canh sat', 'police'], ['cong an', 'police'],
   ['giao vien', 'teacher'], ['co giao', 'teacher'], ['thay giao', 'teacher'],
+  ['thoi trang', 'fashion'], ['thiet ke', 'fashion'], ['may mac', 'fashion'],
+  ['nhiep anh', 'photographer'], ['quay phim', 'photographer'],
+  ['lam dep', 'beauty'], ['trang diem', 'beauty'],
+  ['du lich', 'explorer'], ['kham pha', 'explorer'], ['tham hiem', 'explorer'],
+  ['so thich', 'toy'], ['do choi', 'toy'],
 ];
-function careerKey(name) {
-  const n = normalize(name);
-  const hit = CAREER_KEYS.find(([k]) => n.includes(k));
-  return hit ? hit[1] : 'generic';
+// Tên món đồ trong mâm bốc nghề — dùng khi tên nghề không nhận ra
+const ITEM_KEYS = [
+  ['micro', 'singer'], ['laptop', 'coder'], ['ong nghe', 'doctor'], ['hop mau', 'painter'], ['but mau', 'painter'],
+  ['may anh', 'photographer'], ['guong', 'beauty'], ['la ban', 'explorer'], ['vot', 'athlete'],
+  ['tui vang', 'business'], ['tien', 'business'], ['gau bong', 'toy'], ['ban tinh', 'accountant'],
+];
+function careerKey(name, item = '') {
+  const find = (list, s) => {
+    const n = ` ${normalize(s).replace(/[^a-z0-9]+/g, ' ')} `;
+    const hit = list.find(([k]) => n.includes(` ${k} `));
+    return hit && hit[1];
+  };
+  return find(CAREER_KEYS, name) || find(ITEM_KEYS, item) || 'generic';
 }
 
 // Tên bé để hiện to trên màn hình. Bỏ trống → "Bé yêu".
@@ -173,11 +215,26 @@ function babyPhrase() {
   return /^bé(\s|$)/.test(n.normalize('NFC').toLowerCase()) ? n : `bé ${n}`;
 }
 
+// Mỗi dòng: "Món đồ | Nghề | biểu tượng" (bộ bốc nghề) hoặc kiểu cũ "Nghề | biểu tượng"
+const isEmoji = (s) => !!s && !/[\p{L}\p{N}]/u.test(s);
 function careers() {
   return lines(state.settings.careers).map((l) => {
-    const [name, emoji = ''] = parts(l);
-    return { name, emoji, key: careerKey(name), slug: slug(name) };
+    const p = parts(l);
+    let item = '', name, emoji = '';
+    if (p.length >= 3) [item, name, emoji] = p;
+    else if (p.length === 2 && !isEmoji(p[1])) [item, name] = p;
+    else [name, emoji = ''] = p;
+    name = name || item;
+    // Tên hiện trên ô / Form: "Micro – Ca sĩ / MC"
+    const label = item && normalize(item) !== normalize(name) ? `${item} – ${name}` : name;
+    return { item, name, emoji, label, formLabel: emoji ? `${emoji} ${label}` : label, key: careerKey(name, item), slug: slug(label) };
   });
+}
+
+// Món bé đã bốc (chọn sẵn trong Cài đặt). Không có / không còn trong danh sách → null
+function babyPickCareer() {
+  const v = state.settings.babyPick || '';
+  return v ? careers().find((c) => c.slug === v) || null : null;
 }
 
 // Mỗi dòng: "Tên bé" hoặc "Tên bé | trai/gái"
@@ -225,7 +282,7 @@ function prizeSlots() {
   });
   return slots;
 }
-return { save, update, onChange, resetTree, resetOven, resetSettingsToSample, resetPick, exportJSON, importJSON, normalize, slug, careerKey, babyName, babyPhrase, careers, kidInfo, guests, prizeSlots, SAMPLE, getState, settings, lines, kids };
+return { save, update, onChange, resetTree, resetOven, resetSettingsToSample, resetPick, exportJSON, importJSON, normalize, slug, careerKey, babyName, babyPhrase, careers, babyPickCareer, kidInfo, guests, prizeSlots, SAMPLE, getState, settings, lines, kids };
 })();
 
 // ===== js/audio.js =====
@@ -614,10 +671,15 @@ return { init, enter, leave, refresh };
 
 // ===== js/form.js =====
 __m['form'] = (() => {
-// Game 1: mã QR cho khách đoán nghề (Google Form do chủ tiệc tự tạo).
-// Ưu tiên ảnh QR chủ tiệc tải lên trong Cài đặt; chưa có ảnh mà có link thì web tự vẽ QR từ link
-// (thư viện qrcode-generator, MIT — assets/vendor/qrcode.js).
+// Game 1: Google Form cho khách đoán bé bốc món gì (chủ tiệc tự tạo Form + mã QR).
+// - Mã QR: ưu tiên ảnh chủ tiệc tải lên; chưa có ảnh mà có link Form thì web tự vẽ QR từ link
+//   (thư viện qrcode-generator, MIT — assets/vendor/qrcode.js).
+// - Chấm điểm: đọc Google Sheet câu trả lời của Form (tên khách, món đoán, giờ gửi) bằng JSONP
+//   (thẻ <script>) qua đường đọc công khai của Google Sheet (gviz) → chạy được cả khi mở web bằng file://.
+//   Sheet phải chia sẻ "Bất kỳ ai có đường liên kết đều có thể xem".
 const store = __m['storage'];
+
+let seq = 0;
 
 const formUrl = () => (store.settings().formUrl || '').trim();
 const qrImage = () => store.settings().qrImage || '';
@@ -630,38 +692,170 @@ function qrSVG(text) {
   q.make();
   return q.createSvgTag({ cellSize: 8, margin: 2, scalable: true }).replace('fill="black"', 'fill="#1f2a22"');
 }
-return { qrSVG, formUrl, qrImage, hasQR };
+
+// ---------------- Google Sheet câu trả lời ----------------
+// Địa chỉ đọc dữ liệu của Sheet. Link http://localhost… để thử nghiệm trên máy.
+function sheetQueryUrl() {
+  const u = (store.settings().sheetUrl || '').trim();
+  const m = u.match(/\/spreadsheets\/d\/([\w-]+)/);
+  if (m) {
+    const gid = (u.match(/[#&?]gid=(\d+)/) || [])[1];
+    return `https://docs.google.com/spreadsheets/d/${m[1]}/gviz/tq?headers=1${gid ? `&gid=${gid}` : ''}`;
+  }
+  if (/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(u)) return u;
+  return '';
+}
+const hasSheet = () => !!sheetQueryUrl();
+
+// Bỏ dấu, bỏ biểu tượng/ký tự lạ: "🎤 Micro – Ca sĩ / MC" → "micro ca si mc"
+const clean = (s) => store.normalize(String(s ?? '')).replace(/[^a-z0-9]+/g, ' ').trim();
+
+// Câu trả lời của khách → món trong danh sách (khớp đúng nguyên dòng trước, rồi tới tên món / tên nghề)
+function matchCareer(answer, list = store.careers()) {
+  const a = clean(answer);
+  if (!a) return null;
+  const keys = (c) => [c.label, c.name, c.item].map(clean).filter(Boolean);
+  const exact = list.find((c) => keys(c).includes(a));
+  if (exact) return exact;
+  let best = null, bestLen = 0;
+  list.forEach((c) => keys(c).forEach((k) => {
+    if (k.length > bestLen && ` ${a} `.includes(` ${k} `)) { best = c; bestLen = k.length; }
+  }));
+  return best;
+}
+
+// Ô ngày giờ của gviz: "Date(2026,11,20,18,5,12)" (tháng tính từ 0) hoặc chữ "20/12/2026 18:05:12"
+function parseTime(v, f) {
+  const m = String(v ?? '').match(/^Date\((\d+),(\d+),(\d+)(?:,(\d+),(\d+),(\d+)(?:,(\d+))?)?\)$/);
+  if (m) return new Date(+m[1], +m[2], +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0), +(m[7] || 0)).getTime();
+  const t = String(f || v || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})\D+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if (t) return new Date(+t[3], +t[2] - 1, +t[1], +t[4], +t[5], +(t[6] || 0)).getTime();
+  return 0;
+}
+
+// Đọc câu trả lời: { entries: [{ name, slug, ts }] (mỗi khách 1 lượt, xếp theo giờ gửi), total, dupes, unknown }
+function readAnswers(timeout = 12000) {
+  const base = sheetQueryUrl();
+  if (!base) return Promise.reject(new Error('Chưa dán link Google Sheet câu trả lời (Cài đặt ⚙)'));
+  return new Promise((resolve, reject) => {
+    const cb = `__gvizCb${Date.now().toString(36)}${seq++}`;
+    const s = document.createElement('script');
+    let finished = false;
+    const finish = (err, data) => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      s.remove();
+      window[cb] = () => {};                    // phản hồi đến muộn: bỏ qua
+      setTimeout(() => { delete window[cb]; }, 60000);
+      if (err) reject(err); else resolve(data);
+    };
+    const timer = setTimeout(() => finish(new Error('Chưa đọc được Sheet. Kiểm tra mạng và Sheet đã chia sẻ "Bất kỳ ai có đường liên kết".')), timeout);
+    window[cb] = (res) => {
+      if (!res || res.status === 'error') {
+        const e = res && res.errors && res.errors[0];
+        finish(new Error(`Google Sheet báo lỗi: ${(e && (e.detailed_message || e.message)) || 'không rõ'}`));
+        return;
+      }
+      try { finish(null, parseAnswers(res.table)); } catch (err) { finish(err); }
+    };
+    s.onerror = () => finish(new Error('Không kết nối được Google Sheet. Kiểm tra mạng, link và quyền chia sẻ.'));
+    s.src = `${base}${base.includes('?') ? '&' : '?'}tqx=responseHandler:${cb}&_=${Date.now()}`;
+    document.head.appendChild(s);
+  });
+}
+
+function parseAnswers(table) {
+  const list = store.careers();
+  const cols = (table && table.cols) || [];
+  const rows = ((table && table.rows) || []).map((r) => (r.c || []).map((c) => (c ? { v: c.v ?? '', f: c.f ?? '' } : { v: '', f: '' })));
+  const val = (cell) => (cell ? String(cell.v === '' || cell.v == null ? cell.f : cell.v) : '');
+  // Cột món đoán = cột có nhiều ô khớp danh sách nhất
+  let guessCol = -1, best = 0;
+  cols.forEach((_, i) => {
+    const n = rows.filter((r) => matchCareer(val(r[i]), list)).length;
+    if (n > best) { best = n; guessCol = i; }
+  });
+  // Cột giờ gửi = cột kiểu ngày giờ (Form luôn có cột "Dấu thời gian" đầu tiên)
+  let timeCol = cols.findIndex((c) => c.type === 'datetime');
+  if (timeCol < 0) timeCol = cols.findIndex((c) => /dau thoi gian|timestamp|thoi gian/.test(clean(c.label)));
+  // Cột tên = tiêu đề có chữ "tên"/"name", không thì cột chữ đầu tiên còn lại
+  const free = (i) => i !== guessCol && i !== timeCol;
+  let nameCol = cols.findIndex((c, i) => free(i) && /(^| )(ten|name|ho ten)( |$)/.test(clean(c.label)) && !/email/.test(clean(c.label)));
+  if (nameCol < 0) nameCol = cols.findIndex((c, i) => free(i) && c.type === 'string' && !/email/.test(clean(c.label)));
+
+  const all = [];
+  let unknown = 0;
+  if (guessCol >= 0) {
+    rows.forEach((r, idx) => {
+      const c = matchCareer(val(r[guessCol]), list);
+      if (!c) { if (val(r[guessCol]).trim()) unknown++; return; }
+      const ts = timeCol >= 0 ? parseTime(r[timeCol].v, r[timeCol].f) : 0;
+      const name = nameCol >= 0 ? val(r[nameCol]).trim() : '';
+      all.push({ name: name || `Khách #${idx + 1}`, slug: c.slug, ts, row: idx });
+    });
+  }
+  // Mỗi khách chỉ tính lượt gửi ĐẦU TIÊN (gửi lại nhiều lần không được tính thêm)
+  all.sort((a, b) => (a.ts - b.ts) || (a.row - b.row));
+  const seen = new Set();
+  const entries = [];
+  let dupes = 0;
+  all.forEach((e) => {
+    const k = store.normalize(e.name).replace(/\s+/g, ' ');
+    if (seen.has(k)) { dupes++; return; }
+    seen.add(k);
+    entries.push(e);
+  });
+  return { entries, total: entries.length, dupes, unknown, guessCol, nameCol, timeCol };
+}
+
+// "18:05:12" (thêm ngày nếu khác hôm nay)
+function timeText(ts) {
+  if (!ts) return '';
+  const d = new Date(ts);
+  const p = (n) => String(n).padStart(2, '0');
+  const hms = `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+  const now = new Date();
+  return d.toDateString() === now.toDateString() ? hms : `${hms} · ${p(d.getDate())}/${p(d.getMonth() + 1)}`;
+}
+return { qrSVG, sheetQueryUrl, matchCareer, readAnswers, parseAnswers, timeText, formUrl, qrImage, hasQR, hasSheet };
 })();
 
 // ===== js/db.js =====
 __m['db'] = (() => {
-// Lưu ảnh Photobooth trong IndexedDB (không giới hạn 5MB như localStorage).
+// Lưu dữ liệu lớn trong IndexedDB (không giới hạn 5MB như localStorage):
+// - photos: thẻ kỷ niệm Game 1
+// - files:  tệp chủ tiệc chọn trong Cài đặt (video bé bốc quà)
 const DB_NAME = 'thoinoi-photos';
 const STORE = 'photos';
+const FILES = 'files';
 let dbp = null;
 
 function open() {
   if (!dbp) {
     dbp = new Promise((resolve, reject) => {
-      const req = indexedDB.open(DB_NAME, 1);
+      const req = indexedDB.open(DB_NAME, 2);
       req.onupgradeneeded = () => {
-        req.result.createObjectStore(STORE, { keyPath: 'id', autoIncrement: true });
+        const db = req.result;
+        if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath: 'id', autoIncrement: true });
+        if (!db.objectStoreNames.contains(FILES)) db.createObjectStore(FILES);
       };
       req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
+      req.onerror = () => { dbp = null; reject(req.error); };
     });
   }
   return dbp;
 }
 
-async function tx(mode, fn) {
+async function tx(mode, fn, name = STORE) {
   const db = await open();
   return new Promise((resolve, reject) => {
-    const t = db.transaction(STORE, mode);
-    const store = t.objectStore(STORE);
+    const t = db.transaction(name, mode);
+    const store = t.objectStore(name);
     const out = fn(store);
     t.oncomplete = () => resolve(out && 'result' in out ? out.result : out);
     t.onerror = () => reject(t.error);
+    t.onabort = () => reject(t.error || new Error('Bộ nhớ trình duyệt từ chối lưu'));
   });
 }
 
@@ -670,22 +864,27 @@ const allPhotos = () => tx('readonly', (s) => s.getAll());
 const deletePhoto = (id) => tx('readwrite', (s) => s.delete(id));
 const clearPhotos = () => tx('readwrite', (s) => s.clear());
 const countPhotos = () => tx('readonly', (s) => s.count());
-return { addPhoto, allPhotos, deletePhoto, clearPhotos, countPhotos };
+
+// Tệp lớn theo tên: { blob, name, size, type, ts }
+const putFile = (key, file) => tx('readwrite', (s) => s.put(file, key), FILES);
+const getFile = (key) => tx('readonly', (s) => s.get(key), FILES);
+const deleteFile = (key) => tx('readwrite', (s) => s.delete(key), FILES);
+return { addPhoto, allPhotos, deletePhoto, clearPhotos, countPhotos, putFile, getFile, deleteFile };
 })();
 
 // ===== js/settings.js =====
 __m['settings'] = (() => {
 // Màn hình Cài đặt
 const store = __m['storage'];
-const { clearPhotos } = __m['db'];
+const { clearPhotos, putFile, deleteFile } = __m['db'];
 const { el, esc, toast, download } = __m['ui'];
 const form = __m['form'];
 
 const FIELDS = [
   {
-    key: 'careers', label: 'Danh sách nghề (Game 1)',
-    hint: 'Mỗi dòng: <code>Tên nghề | biểu tượng</code>. Có sẵn hình cho 16 nghề: Bác sĩ, Phi hành gia, Đầu bếp, Lính cứu hỏa, Họa sĩ, Ca sĩ, Cảnh sát, Giáo viên, Lập trình viên, Phi công, Nhà khoa học, Kỹ sư xây dựng, Doanh nhân, Cầu thủ bóng đá, Luật sư, Kiến trúc sư. Nghề khác mặc áo len Noel, đội vương miện. Nhớ sửa giống hệt trong Google Form.',
-    count: () => `${store.careers().length} nghề`,
+    key: 'careers', label: 'Bộ bốc nghề (Game 1)',
+    hint: 'Mỗi dòng: <code>Món đồ | Nghề | biểu tượng</code>, ví dụ <code>Micro | Ca sĩ / MC | 🎤</code>. Có sẵn hình bé mặc đồ cho 12 món của bộ bốc nghề và các nghề quen thuộc (bác sĩ, đầu bếp, cảnh sát, giáo viên…); nghề khác mặc áo len Noel, đội vương miện. Sửa danh sách xong nhớ chép lại vào Form.',
+    count: () => `${store.careers().length} món`,
   },
   {
     key: 'kids', label: 'Các bé dự tiệc (Game 2)',
@@ -707,7 +906,7 @@ const FIELDS = [
   },
 ];
 
-const TRIMMED = new Set(['formUrl']);
+const TRIMMED = new Set(['formUrl', 'sheetUrl']);
 
 let root;
 // Tự lưu sau khi ngừng gõ 350ms. Ô đang chờ lưu được ghi ngay khi chuyển sang ô khác,
@@ -762,8 +961,8 @@ function render() {
           <input type="text" id="f-babyName" class="name-input" data-key="babyName" value="${esc(s.babyName)}" maxlength="30" autocomplete="off">
         </div>
         <div class="field wide vote-field">
-          <div class="field-top"><label for="f-formUrl">Mã QR · Game 1 "Bé chọn nghề gì?"</label><span class="count" id="formState"></span></div>
-          <p class="hint">Bạn tự tạo Google Form và mã QR, rồi tải ảnh QR lên đây để hiện trên máy chiếu. Ô link (không bắt buộc) hiện thành chữ dưới mã QR cho khách gõ tay.</p>
+          <div class="field-top"><label for="f-formUrl">Game 1 · "Bé bốc món gì?"</label><span class="count" id="formState"></span></div>
+          <p class="hint"><b>① Mã QR:</b> bạn tự tạo Google Form (câu "Tên của bạn" + câu trắc nghiệm "Bé sẽ bốc món gì?") và mã QR, rồi tải ảnh QR lên đây. Ô link (không bắt buộc) hiện thành chữ dưới mã QR.</p>
           <div class="vote-steps">
             <div class="qr-pick">
               <div class="qr-preview" id="qrPreview"></div>
@@ -778,10 +977,40 @@ function render() {
               <input type="text" id="f-formUrl" data-key="formUrl" value="${esc(s.formUrl)}" placeholder="https://forms.gle/…" autocomplete="off" spellcheck="false">
             </div>
             <div class="vote-step">
-              <button class="btn btn-ghost btn-sm" id="btnCopyCareers" type="button">Chép danh sách nghề để dán vào Form</button>
+              <button class="btn btn-ghost btn-sm" id="btnCopyCareers" type="button">Chép 12 lựa chọn để dán vào Form</button>
             </div>
           </div>
           <textarea id="copyBox" class="gas-code" readonly hidden spellcheck="false"></textarea>
+
+          <p class="hint"><b>② Chấm điểm:</b> trong Form → Câu trả lời → "Liên kết với Trang tính". Mở Sheet → Chia sẻ → "Bất kỳ ai có đường liên kết – Người xem", rồi dán link Sheet vào đây. Laptop cần mạng lúc công bố.</p>
+          <div class="vote-steps">
+            <div class="vote-step grow">
+              Link Google Sheet câu trả lời
+              <input type="text" id="f-sheetUrl" data-key="sheetUrl" value="${esc(s.sheetUrl)}" placeholder="https://docs.google.com/spreadsheets/d/…" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="vote-step">
+              <button class="btn btn-ghost btn-sm" id="btnSheetTest" type="button">Kiểm tra Sheet</button>
+            </div>
+          </div>
+          <p class="sheet-state" id="sheetState" hidden></p>
+
+          <p class="hint"><b>③ Kết quả (bí mật):</b> chọn sẵn món bé đã bốc trong video. Khi bấm công bố, vòng sáng sẽ dừng đúng món này.</p>
+          <div class="vote-steps">
+            <div class="vote-step grow">
+              🔒 Món bé đã bốc
+              <select id="f-babyPick"></select>
+            </div>
+          </div>
+
+          <p class="hint"><b>④ Video bé bốc quà</b> (phát sau màn kết quả): video lưu trong trình duyệt của máy này, không cần chọn lại.</p>
+          <div class="vote-steps">
+            <div class="vote-step grow"><span id="videoState">Chưa có video</span></div>
+            <div class="vote-step row">
+              <label class="btn btn-primary btn-sm" for="videoFile">Chọn video…</label>
+              <input type="file" id="videoFile" accept="video/*" hidden>
+              <button class="btn btn-danger btn-sm" id="btnVideoRemove" type="button">Bỏ video</button>
+            </div>
+          </div>
         </div>
         ${FIELDS.map((f) => `
           <div class="field">
@@ -898,10 +1127,66 @@ function render() {
     store.update((st) => { st.settings.qrImage = ''; });
     refreshFormState();
   });
-  // Chép tên các nghề (mỗi dòng một nghề) để dán vào câu hỏi trắc nghiệm của Form
+  // Chép các lựa chọn (mỗi dòng một món, vd "🎤 Micro – Ca sĩ / MC") để dán vào câu trắc nghiệm của Form
   wrap.querySelector('#btnCopyCareers').addEventListener('click', () => {
     flush();
-    copyText(store.careers().map((c) => c.name).join('\n'), `Đã chép ${store.careers().length} nghề ✓ — dán vào ô lựa chọn đầu tiên của Form`);
+    const list = store.careers();
+    copyText(list.map((c) => c.formLabel).join('\n'), `Đã chép ${list.length} lựa chọn ✓ — dán vào ô lựa chọn đầu tiên của câu hỏi trong Form`);
+  });
+
+  // ----- Google Sheet câu trả lời -----
+  wrap.querySelector('#btnSheetTest').addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    flush();
+    const out = wrap.querySelector('#sheetState');
+    out.hidden = false;
+    out.className = 'sheet-state';
+    if (!form.hasSheet()) { out.textContent = 'Link chưa đúng — cần link dạng https://docs.google.com/spreadsheets/d/…'; out.classList.add('bad'); return; }
+    btn.disabled = true;
+    out.textContent = 'Đang đọc Sheet…';
+    try {
+      const d = await form.readAnswers();
+      const extra = [
+        d.dupes ? `${d.dupes} lượt gửi lại của cùng một người (chỉ tính lượt đầu)` : '',
+        d.unknown ? `${d.unknown} câu trả lời không khớp món nào trong danh sách` : '',
+        d.total && d.nameCol < 0 ? 'không tìm thấy cột tên khách' : '',
+      ].filter(Boolean).join(' · ');
+      out.textContent = `✓ Đọc được ${d.total} câu trả lời${extra ? ` · ${extra}` : ''}`;
+      out.classList.add(d.unknown ? 'warn' : 'ok');
+    } catch (err) {
+      out.textContent = err.message;
+      out.classList.add('bad');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // ----- Món bé đã bốc (bí mật) -----
+  wrap.querySelector('#f-babyPick').addEventListener('change', (e) => {
+    store.update((st) => { st.settings.babyPick = e.target.value; });
+    state.textContent = 'Đã lưu ✓';
+  });
+
+  // ----- Video bé bốc quà (lưu trong IndexedDB) -----
+  wrap.querySelector('#videoFile').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    const vs = wrap.querySelector('#videoState');
+    vs.textContent = `Đang lưu video "${file.name}"…`;
+    try {
+      await putFile('video', { blob: file, name: file.name, size: file.size, type: file.type, ts: Date.now() });
+      store.update((st) => { st.settings.videoName = file.name; st.settings.videoSize = file.size; });
+      toast('Đã lưu video ✓', 2500);
+    } catch (err) {
+      toast(`Chưa lưu được video: ${err && err.message ? err.message : 'bộ nhớ trình duyệt không đủ'}`, 5000);
+    }
+    refreshFormState();
+  });
+  wrap.querySelector('#btnVideoRemove').addEventListener('click', async () => {
+    try { await deleteFile('video'); } catch { /* bỏ qua */ }
+    store.update((st) => { st.settings.videoName = ''; st.settings.videoSize = 0; });
+    refreshFormState();
   });
   refreshFormState();
 }
@@ -943,6 +1228,21 @@ function refreshFormState() {
   if (pv) pv.innerHTML = img ? `<img src="${img}" alt="Mã QR">` : '<span>Chưa có ảnh</span>';
   const rm = root.querySelector('#btnQrRemove');
   if (rm) rm.hidden = !img;
+  // Danh sách chọn món bé đã bốc — theo bộ bốc nghề hiện tại
+  const sel = root.querySelector('#f-babyPick');
+  if (sel) {
+    const cur = store.settings().babyPick || '';
+    const list = store.careers();
+    const lost = cur && !list.some((c) => c.slug === cur);
+    sel.innerHTML = `<option value="">— Chưa chọn —</option>${list.map((c) => `<option value="${esc(c.slug)}">${esc(c.formLabel)}</option>`).join('')}`
+      + (lost ? '<option value="" disabled>(Món đã chọn không còn trong danh sách — chọn lại)</option>' : '');
+    sel.value = lost ? '' : cur;
+  }
+  const vs = root.querySelector('#videoState');
+  const s = store.settings();
+  if (vs) vs.textContent = s.videoName ? `🎬 ${s.videoName}${s.videoSize ? ` · ${(s.videoSize / 1048576).toFixed(1)} MB` : ''}` : 'Chưa có video';
+  const vr = root.querySelector('#btnVideoRemove');
+  if (vr) vr.hidden = !s.videoName;
 }
 
 function refreshCounts() {
@@ -1114,6 +1414,59 @@ const HATS = {
     <path d="M38 180 Q150 148 262 180 L260 198 Q150 168 40 198 Z" fill="#fdfdfd" stroke="${O}" stroke-width="4.5" stroke-linejoin="round"/>
     <path d="M44 189 Q150 160 256 189" stroke="#2f7d5b" stroke-width="5" fill="none"/>`,
 
+  // ---- Bộ bốc nghề thôi nôi ----
+  // Kế toán: không đội mũ, đeo kính
+  accountant: '',
+
+  // Thời trang: mũ rộng vành, dải ruy băng đỏ và bông hoa
+  fashion: `
+    <ellipse cx="150" cy="172" rx="142" ry="22" fill="#f6e3c4" stroke="${O}" stroke-width="5"/>
+    <path d="M80 172 Q78 90 150 86 Q222 90 220 172 Z" fill="#f6e3c4" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M82 148 Q150 134 218 148 L219 170 Q150 158 81 170 Z" fill="#d6423a" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>
+    <g transform="translate(204 150)">
+      ${[0, 72, 144, 216, 288].map((a) => `<circle cx="${(Math.cos((a * Math.PI) / 180) * 15).toFixed(1)}" cy="${(Math.sin((a * Math.PI) / 180) * 15).toFixed(1)}" r="12" fill="#f7a8c4" stroke="${O}" stroke-width="3.5"/>`).join('')}
+      <circle r="9" fill="#ffd25e" stroke="${O}" stroke-width="3.5"/>
+    </g>
+    <path d="M104 106 Q96 124 98 140" stroke="#fff6e6" stroke-width="7" fill="none" stroke-linecap="round"/>`,
+
+  // Nhiếp ảnh gia: mũ lưỡi trai đội ngược màu mù tạt
+  photographer: `
+    <path d="M62 176 Q60 94 150 88 Q240 94 238 176 Z" fill="#e9a23b" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M150 90 V170" stroke="#d6912e" stroke-width="5"/>
+    <path d="M66 168 Q22 168 6 186 Q34 198 76 188 Z" fill="#d6912e" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
+    <rect x="58" y="166" width="184" height="20" rx="8" fill="#d6912e" stroke="${O}" stroke-width="4.5"/>
+    <circle cx="150" cy="90" r="9" fill="#d6423a" stroke="${O}" stroke-width="3.5"/>
+    <path d="M96 112 Q86 130 88 156" stroke="#f6c77a" stroke-width="7" fill="none" stroke-linecap="round"/>`,
+
+  // Làm đẹp: nơ hồng to trên đầu
+  beauty: `
+    <g transform="translate(150 128)">
+      <path d="M-8 10 L-44 66 L-22 60 L-14 80 L4 16 Z M8 10 L44 66 L22 60 L14 80 L-4 16 Z" fill="#e0609a" stroke="${O}" stroke-width="4.5" stroke-linejoin="round"/>
+      <path d="M0 0 C-30 -56 -108 -44 -90 12 C-78 46 -30 28 0 0 Z" fill="#f27fa8" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M0 0 C30 -56 108 -44 90 12 C78 46 30 28 0 0 Z" fill="#f27fa8" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M-72 -12 Q-62 -30 -40 -28 M72 -12 Q62 -30 40 -28" stroke="#ffd0e2" stroke-width="7" fill="none" stroke-linecap="round"/>
+      <circle r="18" fill="#e0609a" stroke="${O}" stroke-width="5"/>
+    </g>
+    ${sparkle(40, 70, 0.9)}${sparkle(262, 64, 0.8, '#fbe7b5')}`,
+
+  // Du lịch / khám phá: mũ thám hiểm
+  explorer: `
+    <ellipse cx="150" cy="172" rx="130" ry="20" fill="#c9a66b" stroke="${O}" stroke-width="5"/>
+    <path d="M62 170 Q58 72 150 66 Q242 72 238 170 Z" fill="#dcbc80" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M64 148 Q150 132 236 148 L237 168 Q150 154 63 168 Z" fill="#7a4e2c" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>
+    <circle cx="150" cy="68" r="10" fill="#c9a66b" stroke="${O}" stroke-width="4"/>
+    <path d="M98 94 Q84 118 86 142" stroke="#f0dcae" stroke-width="8" fill="none" stroke-linecap="round"/>`,
+
+  // Thể thao: băng đô xanh
+  athlete: `
+    <path d="M38 180 Q150 148 262 180 L260 198 Q150 168 40 198 Z" fill="#3f8fd9" stroke="${O}" stroke-width="4.5" stroke-linejoin="round"/>
+    <path d="M44 189 Q150 160 256 189" stroke="#fdfdfd" stroke-width="5" fill="none"/>`,
+
+  // Đồ chơi / sở thích: bờm tai gấu
+  toy: `
+    ${[70, 230].map((x) => `<circle cx="${x}" cy="118" r="36" fill="#a8703f" stroke="${O}" stroke-width="5"/><circle cx="${x}" cy="118" r="19" fill="#e9b98a"/>`).join('')}
+    ${tube('M40 190 Q150 118 260 190', '#f2c46d', 11)}`,
+
   generic: `
     <defs><linearGradient id="crownG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset="1" stop-color="#e0a940"/></linearGradient></defs>
     <path d="M40 180 L26 78 L92 126 L150 50 L208 126 L274 78 L260 180 Z" fill="url(#crownG)" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
@@ -1255,12 +1608,107 @@ const PROPS = {
     </g>
     ${sparkle(160, 50, 0.7)}`,
 
+  // Kinh doanh: túi vàng
   business: `
-    <path d="M74 66 V52 Q74 42 84 42 H116 Q126 42 126 52 V66" fill="none" stroke="${O}" stroke-width="9"/>
-    <rect x="28" y="64" width="144" height="98" rx="12" fill="#8a5a33" stroke="${O}" stroke-width="5"/>
-    <path d="M28 104 H172" stroke="#6b4428" stroke-width="5"/>
-    <rect x="88" y="94" width="24" height="20" rx="3" fill="#f2c46d" stroke="${O}" stroke-width="3"/>
-    <path d="M44 80 Q60 72 80 74" stroke="#b07a4a" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+    <ellipse cx="36" cy="178" rx="20" ry="9" fill="#f2c46d" stroke="${O}" stroke-width="4"/>
+    <ellipse cx="168" cy="180" rx="20" ry="9" fill="#f2c46d" stroke="${O}" stroke-width="4"/>
+    <path d="M74 64 Q16 100 28 150 Q38 188 100 188 Q162 188 172 150 Q184 100 126 64 Z" fill="#f2c46d" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M68 62 Q52 38 74 32 Q100 46 126 32 Q148 38 132 62 Z" fill="#e0a940" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>
+    ${tube('M70 66 H130', '#d6423a', 8)}
+    <path d="M118 108 Q112 98 100 98 Q84 98 84 112 Q84 124 100 126 Q116 128 116 142 Q116 156 100 156 Q86 156 80 146 M100 88 V166" stroke="#b8862f" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M48 116 Q48 96 64 84" stroke="#fff3c4" stroke-width="7" fill="none" stroke-linecap="round"/>
+    ${sparkle(170, 46, 0.9)}`,
+
+  // Kế toán: máy tính bỏ túi
+  accountant: `
+    <rect x="44" y="22" width="112" height="160" rx="14" fill="#3f4a5e" stroke="${O}" stroke-width="5"/>
+    <rect x="58" y="36" width="84" height="36" rx="5" fill="#cfe9c2" stroke="${O}" stroke-width="3.5"/>
+    <path d="M100 44 V64 M112 44 H126 V54 H112 V64 H126" stroke="#2f5a3a" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    ${[88, 112, 136, 160].map((y, r) => [66, 100, 134].map((x, c) => `<rect x="${x - 12}" y="${y - 9}" width="24" height="17" rx="4" fill="${c === 2 ? '#f28c28' : r === 3 && c === 0 ? '#d6423a' : '#e6ebf2'}" stroke="${O}" stroke-width="2.5"/>`).join('')).join('')}
+    ${sparkle(172, 30, 0.8)}`,
+
+  // Thời trang: kéo cắt vải
+  fashion: `
+    <g transform="rotate(-24 100 100)">
+      <path d="M82 132 L124 24 Q132 26 130 36 L94 134 Z" fill="#dfe5ee" stroke="${O}" stroke-width="4.5" stroke-linejoin="round"/>
+      <path d="M118 132 L76 24 Q68 26 70 36 L106 134 Z" fill="#eef2f7" stroke="${O}" stroke-width="4.5" stroke-linejoin="round"/>
+      ${tube('M88 132 Q80 140 76 146', '#e05a9a', 9)}${tube('M112 132 Q120 140 124 146', '#e05a9a', 9)}
+      <circle cx="68" cy="160" r="20" fill="none" stroke="${O}" stroke-width="17"/><circle cx="68" cy="160" r="20" fill="none" stroke="#e05a9a" stroke-width="10"/>
+      <circle cx="132" cy="160" r="20" fill="none" stroke="${O}" stroke-width="17"/><circle cx="132" cy="160" r="20" fill="none" stroke="#e05a9a" stroke-width="10"/>
+      <circle cx="100" cy="88" r="7" fill="#f2c46d" stroke="${O}" stroke-width="3"/>
+    </g>
+    ${sparkle(170, 40, 0.8, '#fbe7b5')}`,
+
+  // Nhiếp ảnh gia: máy ảnh
+  photographer: `
+    <rect x="56" y="42" width="42" height="24" rx="5" fill="#3f4a5e" stroke="${O}" stroke-width="4"/>
+    <rect x="20" y="58" width="160" height="106" rx="16" fill="#2e3440" stroke="${O}" stroke-width="5"/>
+    <rect x="23" y="80" width="154" height="58" fill="#7a4e2c"/>
+    <circle cx="100" cy="111" r="42" fill="#c9d1dd" stroke="${O}" stroke-width="5"/>
+    <circle cx="100" cy="111" r="29" fill="#1d222c" stroke="${O}" stroke-width="4"/>
+    <circle cx="100" cy="111" r="15" fill="#3f6fa8"/>
+    <circle cx="92" cy="103" r="6" fill="#fff" opacity=".85"/>
+    <rect x="138" y="66" width="26" height="12" rx="3" fill="#fff3c4" stroke="${O}" stroke-width="3"/>
+    <circle cx="42" cy="70" r="6" fill="#d6423a" stroke="${O}" stroke-width="3"/>
+    ${sparkle(174, 34, 0.9)}`,
+
+  // Làm đẹp: gương cầm tay
+  beauty: `
+    <rect x="89" y="120" width="22" height="70" rx="10" fill="#f27fa8" stroke="${O}" stroke-width="5"/>
+    <circle cx="100" cy="74" r="58" fill="#f27fa8" stroke="${O}" stroke-width="5"/>
+    <circle cx="100" cy="74" r="44" fill="#dff1fb" stroke="${O}" stroke-width="4"/>
+    <path d="M74 60 Q82 42 102 38" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round"/>
+    <path d="M118 96 Q124 88 128 78" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/>
+    <path d="M100 132 C96 126 88 128 90 136 C92 142 100 146 100 146 C100 146 108 142 110 136 C112 128 104 126 100 132 Z" fill="#fdf3df"/>
+    ${sparkle(170, 30, 0.9)}${sparkle(30, 150, 0.7, '#fbe7b5')}`,
+
+  // Du lịch / khám phá: la bàn
+  explorer: `
+    <circle cx="100" cy="30" r="12" fill="none" stroke="${O}" stroke-width="12"/><circle cx="100" cy="30" r="12" fill="none" stroke="#d9a441" stroke-width="6"/>
+    <circle cx="100" cy="108" r="70" fill="#f2c46d" stroke="${O}" stroke-width="5"/>
+    <circle cx="100" cy="108" r="56" fill="#fdf6e7" stroke="${O}" stroke-width="4"/>
+    <path d="M100 56 V66 M100 150 V160 M48 108 H58 M142 108 H152" stroke="${O}" stroke-width="4" stroke-linecap="round"/>
+    <path d="M100 62 L113 108 L87 108 Z" fill="#d6423a" stroke="${O}" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M100 154 L113 108 L87 108 Z" fill="#3f8fd9" stroke="${O}" stroke-width="3.5" stroke-linejoin="round"/>
+    <circle cx="100" cy="108" r="7" fill="${O}"/>
+    <path d="M58 82 Q66 64 84 58" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" opacity=".9"/>`,
+
+  // Thể thao: vợt cầu lông + quả cầu
+  athlete: `
+    <defs><clipPath id="rkt"><ellipse cx="100" cy="58" rx="36" ry="46"/></clipPath></defs>
+    <g transform="rotate(-28 100 110)">
+      <rect x="91" y="112" width="18" height="78" rx="7" fill="#d6423a" stroke="${O}" stroke-width="4"/>
+      <rect x="96" y="96" width="8" height="20" fill="#c9d1dd" stroke="${O}" stroke-width="3"/>
+      <ellipse cx="100" cy="58" rx="36" ry="46" fill="#fdfdfd" fill-opacity=".45"/>
+      <g clip-path="url(#rkt)" stroke="#9aa6b8" stroke-width="2.5">
+        <path d="M70 0 V120 M82 0 V120 M94 0 V120 M106 0 V120 M118 0 V120 M130 0 V120 M50 22 H150 M50 34 H150 M50 46 H150 M50 58 H150 M50 70 H150 M50 82 H150 M50 94 H150"/>
+      </g>
+      <ellipse cx="100" cy="58" rx="40" ry="50" fill="none" stroke="${O}" stroke-width="13"/>
+      <ellipse cx="100" cy="58" rx="40" ry="50" fill="none" stroke="#3f8fd9" stroke-width="7"/>
+    </g>
+    <g transform="translate(160 146) rotate(30)">
+      <path d="M-14 -4 L-22 -40 L22 -40 L14 -4 Z" fill="#fdfdfd" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M-7 -6 L-9 -38 M7 -6 L9 -38" stroke="#c9d1dd" stroke-width="3"/>
+      <path d="M-15 -4 H15 Q15 14 0 14 Q-15 14 -15 -4 Z" fill="#f2c46d" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>
+    </g>`,
+
+  // Đồ chơi mô phỏng / sở thích: gấu bông
+  toy: `
+    <ellipse cx="100" cy="148" rx="46" ry="40" fill="#c08850" stroke="${O}" stroke-width="5"/>
+    <ellipse cx="100" cy="154" rx="26" ry="24" fill="#f0d2a8"/>
+    <circle cx="56" cy="138" r="16" fill="#c08850" stroke="${O}" stroke-width="4.5"/>
+    <circle cx="144" cy="138" r="16" fill="#c08850" stroke="${O}" stroke-width="4.5"/>
+    <ellipse cx="72" cy="184" rx="18" ry="13" fill="#c08850" stroke="${O}" stroke-width="4.5"/>
+    <ellipse cx="128" cy="184" rx="18" ry="13" fill="#c08850" stroke="${O}" stroke-width="4.5"/>
+    <circle cx="62" cy="40" r="19" fill="#c08850" stroke="${O}" stroke-width="4.5"/><circle cx="62" cy="40" r="9" fill="#f0d2a8"/>
+    <circle cx="138" cy="40" r="19" fill="#c08850" stroke="${O}" stroke-width="4.5"/><circle cx="138" cy="40" r="9" fill="#f0d2a8"/>
+    <circle cx="100" cy="76" r="44" fill="#c08850" stroke="${O}" stroke-width="5"/>
+    <ellipse cx="100" cy="92" rx="20" ry="15" fill="#f0d2a8"/>
+    <ellipse cx="100" cy="86" rx="7" ry="5" fill="${O}"/>
+    <path d="M92 98 Q100 104 108 98" stroke="${O}" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <circle cx="84" cy="70" r="5" fill="${O}"/><circle cx="116" cy="70" r="5" fill="${O}"/>
+    <path d="M100 120 L84 110 L84 132 Z M100 120 L116 110 L116 132 Z" fill="#d6423a" stroke="${O}" stroke-width="3.5" stroke-linejoin="round"/>
+    <circle cx="100" cy="121" r="5" fill="#d6423a" stroke="${O}" stroke-width="3"/>`,
 
   football: `
     <circle cx="100" cy="104" r="66" fill="#fdfdfd" stroke="${O}" stroke-width="5"/>
@@ -1404,6 +1852,48 @@ const OUTFITS = {
     <path d="M246 414 L252 370 L258 414 Z" fill="#ffd36b" stroke="${O}" stroke-width="3" stroke-linejoin="round"/>
     <rect x="234" y="408" width="44" height="40" rx="6" fill="#d6912e" stroke="${O}" stroke-width="4"/>
     <path d="M132 470 H192" stroke="#fdf3df" stroke-width="5" stroke-dasharray="6 6"/>`, GLASSES],
+  // ---- Bộ bốc nghề thôi nôi ----
+  accountant: ['#7a9cc6', '#6a8cb6', `
+    <path d="M172 322 L200 352 L228 322 Z" fill="#fdfdfd" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M200 352 L190 366 L200 440 L210 366 Z" fill="#d6423a" stroke="${O}" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M246 404 V384 M260 404 V388" stroke="${O}" stroke-width="10" stroke-linecap="round"/>
+    <path d="M246 404 V384" stroke="#f2c46d" stroke-width="5" stroke-linecap="round"/><path d="M260 404 V388" stroke="#d6423a" stroke-width="5" stroke-linecap="round"/>
+    <rect x="234" y="398" width="40" height="34" rx="5" fill="#6a8cb6" stroke="${O}" stroke-width="4"/>`, GLASSES],
+  fashion: ['#e77fa8', '#d86e98', `
+    <path d="M162 326 Q150 400 158 474 M238 326 Q250 400 242 474" stroke="${O}" stroke-width="21" fill="none" stroke-linecap="round"/>
+    <path d="M162 326 Q150 400 158 474 M238 326 Q250 400 242 474" stroke="#ffd36b" stroke-width="14" fill="none" stroke-linecap="round"/>
+    <path d="M162 326 Q150 400 158 474 M238 326 Q250 400 242 474" stroke="${O}" stroke-width="14" fill="none" stroke-dasharray="2 9" opacity=".7"/>
+    <circle cx="200" cy="384" r="7" fill="#fdf6e7" stroke="${O}" stroke-width="3"/><circle cx="200" cy="424" r="7" fill="#fdf6e7" stroke="${O}" stroke-width="3"/><circle cx="200" cy="464" r="7" fill="#fdf6e7" stroke="${O}" stroke-width="3"/>`],
+  photographer: ['#5c6b4f', '#4f5d43', `
+    <path d="M172 322 L200 346 L228 322 Z" fill="#fdf3df" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>
+    <rect x="122" y="428" width="48" height="38" rx="5" fill="#4f5d43" stroke="${O}" stroke-width="4"/>
+    <rect x="230" y="428" width="48" height="38" rx="5" fill="#4f5d43" stroke="${O}" stroke-width="4"/>
+    <path d="M124 442 H168 M232 442 H276" stroke="${O}" stroke-width="3"/>
+    <path d="M150 328 L262 486" stroke="${O}" stroke-width="16" stroke-linecap="round"/>
+    <path d="M150 328 L262 486" stroke="#7a4e2c" stroke-width="9" stroke-linecap="round"/>`],
+  beauty: ['#f3a6c0', '#e695b1', `
+    <path d="M158 324 Q170 352 186 328 Q200 354 214 328 Q230 352 242 324 Z" fill="#fdfdfd" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M200 430 C192 416 172 420 176 438 C180 452 200 464 200 464 C200 464 220 452 224 438 C228 420 208 416 200 430 Z" fill="#d6423a" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>
+    ${sparkle(144, 396, 0.9, '#fdfdfd')}${sparkle(258, 470, 0.8, '#fdfdfd')}${sparkle(262, 384, 0.6, '#ffd770')}`],
+  explorer: ['#c9a66b', '#b8955b', `
+    <path d="M150 330 V500 M250 330 V500" stroke="${O}" stroke-width="19"/>
+    <path d="M150 330 V500 M250 330 V500" stroke="#7a4e2c" stroke-width="12"/>
+    <path d="M168 324 Q200 350 232 324" stroke="${O}" stroke-width="18" fill="none" stroke-linecap="round"/>
+    <path d="M168 324 Q200 350 232 324" stroke="#d6423a" stroke-width="11" fill="none" stroke-linecap="round"/>
+    <rect x="170" y="400" width="26" height="30" rx="4" fill="#b8955b" stroke="${O}" stroke-width="3.5"/>
+    <rect x="204" y="400" width="26" height="30" rx="4" fill="#b8955b" stroke="${O}" stroke-width="3.5"/>
+    <path d="M170 410 H196 M204 410 H230" stroke="${O}" stroke-width="3"/>`],
+  athlete: ['#3f8fd9', '#357fc6', `
+    <path d="M178 322 L200 346 L222 322" stroke="#fdfdfd" stroke-width="8" fill="none" stroke-linejoin="round"/>
+    <path d="M190 406 L202 396 V454" stroke="#fdfdfd" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M122 342 L114 500 M278 342 L286 500" stroke="#fdfdfd" stroke-width="7"/>`],
+  toy: ['#f6b26b', '#e9a25a', `
+    <path d="M164 330 L172 386 M236 330 L228 386" stroke="${O}" stroke-width="17" stroke-linecap="round"/>
+    <path d="M164 330 L172 386 M236 330 L228 386" stroke="#3f8fd9" stroke-width="10" stroke-linecap="round"/>
+    <path d="M96 456 H304 L307 500 H93 Z" fill="#3f8fd9" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>
+    <rect x="156" y="380" width="88" height="80" rx="10" fill="#3f8fd9" stroke="${O}" stroke-width="4"/>
+    <circle cx="172" cy="394" r="6" fill="#f2c46d" stroke="${O}" stroke-width="2.5"/><circle cx="228" cy="394" r="6" fill="#f2c46d" stroke="${O}" stroke-width="2.5"/>
+    <path d="M200 420 C194 410 180 413 183 426 C186 436 200 444 200 444 C200 444 214 436 217 426 C220 413 206 410 200 420 Z" fill="#d6423a" stroke="${O}" stroke-width="3.5" stroke-linejoin="round"/>`],
   generic: ['#c8473f', '#b63c35', `
     <path d="M104 420 H296" stroke="#fdf6e7" stroke-width="20"/>
     <path d="M104 420 l12 -8 l12 8 l12 -8 l12 8 l12 -8 l12 8 l12 -8 l12 8 l12 -8 l12 8 l12 -8 l12 8 l12 -8 l12 8 l12 -8 l12 8" stroke="#2f7d5b" stroke-width="5" fill="none" stroke-linejoin="round"/>
@@ -2165,14 +2655,15 @@ return { makeZip };
 
 // ===== js/game1.js =====
 __m['game1'] = (() => {
-// Game 1 — "Con của tương lai": Bé Linh chọn nghề gì?
-// Khách quét mã QR (Google Form) đoán nghề. Chủ tiệc bấm 1 nút: vòng sáng chạy quanh các ô nghề,
-// chậm dần rồi dừng ở nghề tương lai của bé (ngẫu nhiên) → công bố → lưu thẻ kỷ niệm.
-// Mã QR: ảnh chủ tiệc tự tạo, tải lên trong Cài đặt.
+// Game 1 — "Con của tương lai": Bé bốc món gì?
+// Khách quét mã QR (Google Form) đoán bé sẽ bốc món nào trong mâm bốc nghề.
+// Công bố: chủ tiệc bấm 1 nút → vòng sáng chạy quanh các ô, chậm dần rồi dừng đúng món bé đã bốc
+// (chọn sẵn, bí mật, trong Cài đặt) → màn kết quả: số khách đoán trúng, người trúng nhanh nhất
+// (đọc Google Sheet câu trả lời) → xem video bé bốc quà.
 const store = __m['storage'];
-const { sfx } = __m['audio'];
+const { sfx, isPlaying: musicPlaying, startMusic, stopMusic } = __m['audio'];
 const { kidSVG, frameSVG, svgToImage } = __m['art'];
-const { addPhoto, allPhotos, deletePhoto, countPhotos } = __m['db'];
+const { addPhoto, allPhotos, deletePhoto, countPhotos, getFile } = __m['db'];
 const { makeZip } = __m['zip'];
 const form = __m['form'];
 const { $, $$, el, esc, toast, download, sleep, randInt } = __m['ui'];
@@ -2182,16 +2673,22 @@ const W = 1600, H = 1200;
 let root;
 let active = false;
 let spinning = false;
-let result = null;         // nghề vừa gacha ra { name, emoji, key }
+let result = null;         // món bé đã bốc { item, name, emoji, label, key, slug }
+let answers = null;        // { state: 'loading' | 'ok' | 'error' | 'none', data, error }
+let readSeq = 0;
 let saved = false;
 let frameImg = null;
 let albumUrls = [];
 let photos = [];
+// video
+let videoUrl = '';
+let musicWasOn = false;
 // slideshow
 let ssIdx = 0, ssTimer = 0, ssPaused = false, ssFront = 0;
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const babyGender = () => (store.settings().babyGender === 'boy' ? 'boy' : 'girl');
+const hasVideo = () => !!store.settings().videoName;
 
 function init(section) {
   root = section;
@@ -2202,11 +2699,12 @@ function init(section) {
         <aside class="g1-side">
           <h2 class="screen-title">Con của tương lai</h2>
           <div class="qr-card">
-            <p class="qr-title">Quét mã đoán xem<br><b class="qr-baby"></b> sẽ làm nghề gì!</p>
+            <p class="qr-title">Quét mã đoán xem<br><b class="qr-baby"></b> sẽ bốc món gì!</p>
             <div class="qr-box"></div>
             <p class="qr-link"></p>
           </div>
           <button class="btn btn-primary btn-lg gacha-btn" data-act="gacha" data-primary>🎁 <span class="gacha-label"></span></button>
+          <p class="owner-warn" hidden></p>
           <button class="btn btn-ghost btn-sm album-btn" data-act="album">
             <svg viewBox="0 0 24 24" class="ico"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 8l1.5 3 3.3.5-2.4 2.3.6 3.2-3-1.6-3 1.6.6-3.2-2.4-2.3 3.3-.5z"/></svg>
             Album thẻ · <b class="album-count">0</b>
@@ -2221,11 +2719,20 @@ function init(section) {
           <div class="rv-info">
             <p class="rv-kicker"></p>
             <h2 class="rv-career"></h2>
-            <p class="rv-stat"></p>
+            <p class="rv-job"></p>
+            <div class="rv-score"></div>
+            <div class="rv-fast" hidden></div>
             <div class="rv-actions">
-              <button class="btn btn-primary btn-lg" data-act="save">💾 Lưu thẻ kỷ niệm</button>
               <button class="btn btn-ghost" data-act="back">↻ Quay lại</button>
+              <button class="btn btn-ghost" data-act="save">💾 Lưu thẻ kỷ niệm</button>
+              <button class="btn btn-primary btn-lg" data-act="video" data-primary hidden>▶ Xem video bé bốc quà</button>
             </div>
+          </div>
+          <div class="rv-board" hidden>
+            <h3 class="rv-h">Khách đoán <span class="rv-total"></span><span class="rv-reread"></span></h3>
+            <div class="rv-chart"></div>
+            <h3 class="rv-h">Người đoán trúng</h3>
+            <ol class="rv-winners"></ol>
           </div>
         </div>
       </div>
@@ -2251,6 +2758,14 @@ function init(section) {
         <div class="album-grid"></div>
       </div>
 
+      <div class="g1-video" hidden>
+        <video class="vid" playsinline></video>
+        <div class="vid-bar">
+          <button class="icon-btn" data-act="vid-pause" data-primary title="Tạm dừng / tiếp tục (Space)"><svg viewBox="0 0 24 24" class="ico ss-ico-pause"><path d="M8 5v14M16 5v14"/></svg><svg viewBox="0 0 24 24" class="ico ss-ico-play"><path d="M7 5l12 7-12 7z"/></svg></button>
+          <button class="icon-btn" data-act="vid-close" title="Đóng video (Esc)"><svg viewBox="0 0 24 24" class="ico"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+      </div>
+
       <div class="slideshow" hidden>
         <img class="ss-img" alt=""><img class="ss-img" alt="">
         <div class="ss-bar">
@@ -2264,6 +2779,11 @@ function init(section) {
     </div>`));
 
   root.addEventListener('click', onClick);
+  const vid = $('.vid', root);
+  vid.addEventListener('ended', closeVideo);
+  vid.addEventListener('play', () => $('.g1-video', root).classList.remove('paused'));
+  vid.addEventListener('pause', () => $('.g1-video', root).classList.add('paused'));
+  vid.addEventListener('click', toggleVideo);
   svgToImage(frameSVG()).then((img) => { frameImg = img; });
 }
 
@@ -2279,10 +2799,12 @@ function enter() {
 function leave() {
   active = false;
   spinning = false;
+  closeVideo();
   closeSlideshow();
 }
 
 function onEsc() {
+  if (!$('.g1-video', root).hidden) { closeVideo(); return true; }
   if (!$('.slideshow', root).hidden) { closeSlideshow(); return true; }
   if (spinning) return true;                         // đang quay thì không thoát ngang
   if (!$('[data-step="main"]', root).hidden) return false;
@@ -2299,6 +2821,10 @@ function onClick(e) {
     album: openAlbum,
     back: backToMain,
     save: saveCard,
+    video: openVideo,
+    'vid-pause': toggleVideo,
+    'vid-close': closeVideo,
+    reread: () => loadAnswers(true),
     zip: downloadAll,
     slideshow: openSlideshow,
     'ss-prev': () => ssGo(ssIdx - 1),
@@ -2316,11 +2842,12 @@ function showStep(name) {
 
 function backToMain() {
   $$('.job', root).forEach((t) => t.classList.remove('lit', 'win'));
+  renderMain();
   showStep('main');
   refreshCount();
 }
 
-// ---------------- Màn chính: QR + lưới nghề ----------------
+// ---------------- Màn chính: QR + lưới món đồ ----------------
 const gridCols = (n) => (n <= 4 ? n : n <= 6 ? 3 : n <= 16 ? 4 : n <= 25 ? 5 : 6);
 
 function renderMain() {
@@ -2340,29 +2867,37 @@ function renderMain() {
       ? `<img src="${img}" alt="Mã QR Google Form">`
       : form.hasQR()
         ? (form.qrSVG(link) || '<p>Không tạo được mã QR</p>')
-        : '<div class="qr-empty"><b>Chưa có mã QR</b><span>Vào Cài đặt ⚙ → "Mã QR · Game 1" để tải ảnh mã QR lên.</span></div>';
+        : '<div class="qr-empty"><b>Chưa có mã QR</b><span>Vào Cài đặt ⚙ → "Game 1" để tải ảnh mã QR lên.</span></div>';
   }
   $('.qr-link', root).textContent = link.replace(/^https?:\/\//, '');
-  // Lưới nghề: mỗi ô là bé mặc đồ nghề đó
+  // Lưới: mỗi ô là một món trong mâm bốc nghề + bé mặc đồ nghề đó
   const list = store.careers();
   const grid = $('.job-grid', root);
-  const gsig = `${list.map((c) => c.name).join('|')}#${babyGender()}`;
+  const gsig = `${list.map((c) => `${c.label}${c.emoji}`).join('|')}#${babyGender()}`;
   if (grid.dataset.sig !== gsig) {
     grid.dataset.sig = gsig;
     const cols = gridCols(list.length);
     grid.style.setProperty('--cols', cols);
     grid.style.setProperty('--rows', Math.max(1, Math.ceil(list.length / cols)));
     grid.innerHTML = list.length ? list.map((c, i) => `
-      <div class="job" data-i="${i}" data-name="${esc(c.name)}">
+      <div class="job" data-i="${i}" data-slug="${esc(c.slug)}">
         <div class="job-art">${kidSVG(c.key, babyGender(), '100%', '100%', true)}</div>
-        <b class="job-name"><span class="em">${esc(c.emoji)}</span> ${esc(c.name)}</b>
+        <b class="job-name"><span class="em">${esc(c.emoji)}</span> ${esc(c.item || c.name)}</b>
+        ${c.item ? `<span class="job-sub">${esc(c.name)}</span>` : ''}
       </div>`).join('')
-      : '<p class="placeholder">Chưa có nghề nào. Vào Cài đặt để thêm danh sách nghề.</p>';
+      : '<p class="placeholder">Chưa có món nào. Vào Cài đặt để thêm danh sách bộ bốc nghề.</p>';
   }
   $('[data-act="gacha"]', root).disabled = !list.length || spinning;
+  // Nhắc riêng chủ tiệc (không lộ món đã chọn)
+  const warn = !store.babyPickCareer()
+    ? '⚠ Chưa chọn món bé đã bốc — vào Cài đặt ⚙ → Game 1.'
+    : !form.hasSheet() ? 'Chưa dán link Google Sheet câu trả lời nên sẽ không chấm được ai đoán trúng (Cài đặt ⚙ → Game 1).' : '';
+  const w = $('.owner-warn', root);
+  w.textContent = warn;
+  w.hidden = !warn;
 }
 
-// ---------------- Gacha: vòng sáng chạy quanh các ô ----------------
+// ---------------- Vòng sáng chạy quanh các ô, dừng ở món bé đã bốc ----------------
 // Thứ tự chạy hình chữ chi: hàng 1 trái→phải, hàng 2 phải→trái…
 function snakeOrder(n, cols) {
   const order = [];
@@ -2379,7 +2914,14 @@ async function gacha() {
   const list = store.careers();
   const tiles = $$('.job', root);
   if (!tiles.length) return;
+  const pick = store.babyPickCareer();
+  const target = pick ? list.findIndex((c) => c.slug === pick.slug) : -1;
+  if (target < 0) {
+    toast('Chưa chọn món bé đã bốc. Vào Cài đặt ⚙ → Game 1 → "Món bé đã bốc".', 4500);
+    return;
+  }
   spinning = true;
+  loadAnswers();                                   // đọc câu trả lời trong lúc vòng sáng chạy
   const btn = $('[data-act="gacha"]', root);
   btn.disabled = true;
   tiles.forEach((t) => t.classList.remove('lit', 'win'));
@@ -2387,7 +2929,6 @@ async function gacha() {
 
   const n = tiles.length;
   const order = snakeOrder(n, gridCols(n));
-  const target = randInt(n);                     // nghề tương lai: ngẫu nhiên (crypto)
   let pos = randInt(n);
   const rounds = Math.max(3, Math.ceil(40 / n));
   const steps = rounds * n + ((order.indexOf(target) - pos + n) % n);
@@ -2410,7 +2951,7 @@ async function gacha() {
   sparkles(win);
   result = list[target];
   saved = false;
-  store.update((s) => { s.pick = { career: result.name, at: Date.now() }; });
+  store.update((s) => { s.pick = { career: result.label, at: Date.now() }; });
   await sleep(1600);
   root.querySelector('.g1-main').classList.remove('spinning');
   spinning = false;
@@ -2419,28 +2960,158 @@ async function gacha() {
   showReveal();
 }
 
-// ---------------- Công bố ----------------
+// ---------------- Đọc câu trả lời Google Sheet ----------------
+function loadAnswers(manual = false) {
+  if (!form.hasSheet()) { answers = { state: 'none' }; renderScore(); return; }
+  const my = ++readSeq;
+  answers = { state: 'loading', data: answers && answers.data };
+  renderScore();
+  form.readAnswers()
+    .then((data) => {
+      if (my !== readSeq) return;
+      answers = { state: 'ok', data };
+      renderScore();
+      if (manual) toast(`Đã đọc ${data.total} câu trả lời ✓`);
+    })
+    .catch((err) => {
+      if (my !== readSeq) return;
+      answers = { state: 'error', error: err.message, data: answers && answers.data };
+      renderScore();
+    });
+}
+
+// ---------------- Màn kết quả ----------------
 function showReveal() {
   showStep('reveal');
   const c = result;
   $('.rv-kid', root).innerHTML = kidSVG(c.key, babyGender(), '100%', '100%', true);
-  $('.rv-kicker', root).textContent = `Mai này ${store.babyPhrase()} sẽ là`;
-  $('.rv-career', root).textContent = `${c.name}${c.emoji ? ` ${c.emoji}` : ''}`;
+  $('.rv-kicker', root).textContent = `${cap(store.babyPhrase())} đã bốc`;
+  $('.rv-career', root).innerHTML = `${c.emoji ? `<span class="em">${esc(c.emoji)}</span> ` : ''}${esc(c.item || c.name)}`;
+  $('.rv-job', root).innerHTML = c.item ? `Mai này: <b>${esc(c.name)}</b>` : '';
   const save = $('[data-act="save"]', root);
   save.disabled = false;
   save.textContent = '💾 Lưu thẻ kỷ niệm';
-  $('.rv-stat', root).textContent = `Chúc mừng ${store.babyPhrase()}! 🎉 Ai đoán đúng thì giơ tay nào!`;
+  $('[data-act="video"]', root).hidden = !hasVideo();
+  $('.rv-fast', root).hidden = true;
+  delete $('.rv-fast', root).dataset.shown;
+  renderScore();
   sfx.bloom();
   setTimeout(() => { sfx.sparkle(); sparkles($('.rv-kid', root)); }, 600);
 }
 
+function renderScore() {
+  if (!root || !result || $('[data-step="reveal"]', root).hidden) return;
+  const score = $('.rv-score', root);
+  const board = $('.rv-board', root);
+  const fast = $('.rv-fast', root);
+  const a = answers || { state: 'none' };
+  const phrase = store.babyPhrase();
+  const reread = '<button class="btn btn-ghost btn-sm" data-act="reread">↻ Đọc lại Sheet</button>';
+
+  if (a.state === 'none') {
+    score.innerHTML = `<p class="rv-stat">Chúc mừng ${esc(phrase)}! 🎉 Ai đoán đúng thì giơ tay nào!</p>`;
+    board.hidden = true;
+    fast.hidden = true;
+    return;
+  }
+  if (!a.data) {
+    board.hidden = true;
+    score.innerHTML = a.state === 'loading'
+      ? '<p class="rv-stat muted">⏳ Đang chấm câu trả lời của khách…</p>'
+      : `<p class="rv-stat">Chúc mừng ${esc(phrase)}! 🎉</p><p class="rv-err">Chưa đọc được Google Sheet: ${esc(a.error)}</p>${reread}`;
+    return;
+  }
+
+  const list = store.careers();
+  const { entries, total } = a.data;
+  const counts = new Map(list.map((c) => [c.slug, 0]));
+  entries.forEach((e) => counts.set(e.slug, (counts.get(e.slug) || 0) + 1));
+  const winners = entries.filter((e) => e.slug === result.slug);
+
+  score.innerHTML = `
+    <p class="rv-count">${winners.length ? '🎉' : '😆'} <b>${winners.length}</b><span> / ${total}</span> khách đoán trúng</p>
+    ${!total ? '<p class="rv-note">Sheet chưa có câu trả lời nào.</p>' : !winners.length ? `<p class="rv-note">Chưa ai đoán trúng — ${esc(phrase)} làm cả nhà bất ngờ!</p>` : ''}
+    ${a.state === 'error' ? `<p class="rv-err">Đọc lại chưa được: ${esc(a.error)}</p>` : ''}
+    ${a.state === 'loading' ? '<p class="rv-note">⏳ Đang đọc lại…</p>' : ''}`;
+
+  // Bảng số khách đoán từng món
+  board.hidden = false;
+  $('.rv-total', root).textContent = `· ${total} người`;
+  $('.rv-reread', root).innerHTML = a.state === 'loading' ? '' : '<button class="link-btn" data-act="reread" title="Đọc lại Google Sheet">↻ Đọc lại</button>';
+  const max = Math.max(1, ...counts.values());
+  $('.rv-chart', root).innerHTML = list.map((c) => {
+    const n = counts.get(c.slug) || 0;
+    return `<div class="bar${c.slug === result.slug ? ' hit' : ''}">
+      <span class="bar-label"><span class="em">${esc(c.emoji)}</span> ${esc(c.item || c.name)}</span>
+      <span class="bar-track"><i style="width:${((n / max) * 100).toFixed(1)}%"></i></span>
+      <b class="bar-n">${n}</b>
+    </div>`;
+  }).join('');
+  $('.rv-winners', root).innerHTML = winners.length
+    ? winners.map((w, i) => `<li${i === 0 ? ' class="first"' : ''}><span class="w-name">${esc(w.name)}</span><span class="w-time">${esc(form.timeText(w.ts))}</span></li>`).join('')
+    : '<li class="empty">Chưa có ai</li>';
+
+  // Người đoán trúng nhanh nhất
+  const first = winners[0];
+  if (!first) { fast.hidden = true; return; }
+  fast.innerHTML = `
+    <span class="fast-kicker">🏆 Đoán trúng nhanh nhất</span>
+    <b class="fast-name">${esc(first.name)}</b>
+    <span class="fast-meta">${first.ts ? `gửi lúc ${esc(form.timeText(first.ts))} · ` : ''}nhận 1 phần quà 🎁</span>`;
+  if (!fast.dataset.shown) {                       // lần đầu: chờ một nhịp rồi xướng tên cho hồi hộp
+    fast.dataset.shown = '1';
+    setTimeout(() => {
+      if (!result || $('[data-step="reveal"]', root).hidden) return;
+      fast.hidden = false;
+      sfx.ting();
+      sparkles(fast);
+    }, 1400);
+  } else {
+    fast.hidden = false;
+  }
+}
+
+// ---------------- Video bé bốc quà ----------------
+async function openVideo() {
+  let f = null;
+  try { f = await getFile('video'); } catch { /* IndexedDB lỗi */ }
+  if (!f || !f.blob) { toast('Chưa có video. Vào Cài đặt ⚙ → Game 1 để chọn video.', 4000); return; }
+  if (videoUrl) URL.revokeObjectURL(videoUrl);
+  videoUrl = URL.createObjectURL(f.blob);
+  const box = $('.g1-video', root);
+  const vid = $('.vid', root);
+  musicWasOn = musicPlaying();
+  if (musicWasOn) stopMusic();
+  vid.src = videoUrl;
+  box.hidden = false;
+  document.body.classList.add('immersive');
+  try { await vid.play(); } catch { box.classList.add('paused'); }
+}
+function toggleVideo() {
+  const vid = $('.vid', root);
+  if (vid.paused) vid.play().catch(() => {}); else vid.pause();
+}
+function closeVideo() {
+  const box = root && $('.g1-video', root);
+  if (!box || box.hidden) return;
+  const vid = $('.vid', root);
+  vid.pause();
+  vid.removeAttribute('src');
+  vid.load();
+  box.hidden = true;
+  document.body.classList.remove('immersive');
+  if (videoUrl) { URL.revokeObjectURL(videoUrl); videoUrl = ''; }
+  if (musicWasOn) { musicWasOn = false; startMusic(); }
+}
+
+// ---------------- Thẻ kỷ niệm ----------------
 async function saveCard() {
   if (!result || saved) return;
   const btn = $('[data-act="save"]', root);
   btn.disabled = true;
   try {
     const blob = await renderCard({ career: result, gender: babyGender(), name: store.babyName() });
-    await addPhoto({ blob, name: store.babyName(), career: result.name, emoji: result.emoji || '', ts: Date.now() });
+    await addPhoto({ blob, name: store.babyName(), career: result.label, emoji: result.emoji || '', ts: Date.now() });
     saved = true;
     btn.textContent = '✓ Đã lưu vào album';
     sfx.sparkle();
@@ -2481,13 +3152,14 @@ function fitFont(c, text, weight, family, size, maxW, min) {
 }
 
 async function renderCard({ career, gender, name }) {
-  const job = `là ${career.name}${career.emoji ? ' ' + career.emoji : ''}`;
+  const big = `${career.item || career.name}${career.emoji ? ' ' + career.emoji : ''}`;
+  const job = career.item ? `Mai này: ${career.name}` : '';
   const footer = `Thôi nôi ${store.babyPhrase()} · Giáng sinh ${new Date().getFullYear()}`;
   const [kid] = await Promise.all([
     svgToImage(kidSVG(career.key, gender, 460, 540, true)),
     // Nạp đủ nét chữ tiếng Việt (ư, ơ, ố…) cho đúng các chữ sắp vẽ, tránh canvas vẽ bằng font dự phòng
-    document.fonts.load('700 100px "Dancing Script"', name + job).catch(() => {}),
-    document.fonts.load('600 40px "Be Vietnam Pro"', `MAI NÀY ${footer}`).catch(() => {}),
+    document.fonts.load('700 100px "Dancing Script"', name + big).catch(() => {}),
+    document.fonts.load('600 40px "Be Vietnam Pro"', `BỐC NGHỀ THÔI NÔI ${job} ${footer}`).catch(() => {}),
   ]);
   if (!frameImg) frameImg = await svgToImage(frameSVG());
 
@@ -2528,7 +3200,7 @@ async function renderCard({ career, gender, name }) {
   c.textBaseline = 'middle';
   c.font = '600 40px "Be Vietnam Pro", sans-serif';
   c.fillStyle = '#fbe7b5';
-  c.fillText('MAI NÀY', cx, 430);
+  c.fillText('BỐC NGHỀ THÔI NÔI', cx, 400);
 
   const fam = `"Dancing Script", ${emojiFont}, cursive`;
   fitFont(c, name, 700, fam, 170, 740, 80);
@@ -2536,15 +3208,20 @@ async function renderCard({ career, gender, name }) {
   c.shadowColor = 'rgba(255, 190, 100, 0.7)';
   c.shadowBlur = 30;
   c.fillStyle = '#ffcf7a';
-  c.fillText(name, cx, 570);
+  c.fillText(name, cx, 540);
   c.restore();
 
-  fitFont(c, job, 700, fam, 104, 760, 56);
+  fitFont(c, big, 700, fam, 112, 760, 56);
   c.fillStyle = '#fdf3df';
-  c.fillText(job, cx, 730);
+  c.fillText(big, cx, job ? 680 : 720);
+  if (job) {
+    fitFont(c, job, 600, '"Be Vietnam Pro", sans-serif', 44, 760, 26);
+    c.fillStyle = '#ffd56e';
+    c.fillText(job, cx, 772);
+  }
 
   // Dải ruy băng đỏ + dòng kỷ niệm
-  const rw = 640, ry = 840;
+  const rw = 640, ry = 846;
   c.fillStyle = '#b8323a';
   c.beginPath();
   c.moveTo(cx - rw / 2 - 30, ry); c.lineTo(cx + rw / 2 + 30, ry);
@@ -2581,7 +3258,7 @@ async function loadPhotos() {
 async function openAlbum() {
   showStep('album');
   await loadPhotos();
-  $('.album-sub', root).textContent = photos.length ? `${photos.length} thẻ kỷ niệm` : 'Chưa có thẻ nào. Gacha nghề cho bé rồi bấm "Lưu thẻ kỷ niệm" nhé!';
+  $('.album-sub', root).textContent = photos.length ? `${photos.length} thẻ kỷ niệm` : 'Chưa có thẻ nào. Công bố món bé bốc rồi bấm "Lưu thẻ kỷ niệm" nhé!';
   $('[data-act="slideshow"]', root).disabled = !photos.length;
   $('[data-act="zip"]', root).disabled = !photos.length;
   $('.album-grid', root).innerHTML = photos.map((p, i) => `
@@ -2656,14 +3333,14 @@ function closeSlideshow() {
   if (ss) ss.hidden = true;
 }
 
-// Thanh điều khiển trình chiếu chỉ hiện khi di chuột
+// Thanh điều khiển trình chiếu / video chỉ hiện khi di chuột
 let barTimer = 0;
 function wakeBar() {
-  const ss = $('.slideshow', root);
-  if (!ss || ss.hidden) return;
-  ss.classList.add('awake');
+  const box = root && [$('.slideshow', root), $('.g1-video', root)].find((b) => b && !b.hidden);
+  if (!box) return;
+  box.classList.add('awake');
   clearTimeout(barTimer);
-  barTimer = setTimeout(() => ss.classList.remove('awake'), 2200);
+  barTimer = setTimeout(() => box.classList.remove('awake'), 2200);
 }
 window.addEventListener('mousemove', wakeBar);
 return { init, enter, leave, onEsc };
