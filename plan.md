@@ -388,6 +388,8 @@ Concept: **ấm cúng – vui – không ồn ào**. Tông đỏ – xanh lá Gi
 - Màn laptop 1366×657 vừa khung. Không có lỗi console.
 
 **Chưa kiểm tra được**: Google Sheet thật (cần tài khoản Google của bạn), video thật quay bằng điện thoại.
+
+**Bổ sung (17/12/2026)**: gắn sẵn link Google Form của chủ tiệc (https://forms.gle/raLPjASoBs5F5WGaA) làm mặc định; máy nào chưa dán link Form sẽ tự dùng link này, Game 1 tự vẽ mã QR từ link nếu chưa tải ảnh QR. Đã đọc thử Form: tiêu đề "Bé Heo chọn nghề gì trong tương lai?", trang 1 có câu "Tên của bạn (Your name):" (bắt buộc), web nhận ra đúng cột tên này.
 ## Việc cần làm trước ngày tiệc (người dùng)
 1. Nhấp đúp `index.html` hoặc mở link online (chọn một cách và dùng cố định), nhập dữ liệu thật trong Cài đặt (tên bé, bé gái/bé trai, danh sách nghề, các bé, khách, giải thưởng) → Xuất file sao lưu.
 2. Game 1 (README mục 7): tạo Google Form (Tên + "Bé sẽ bốc món gì?" với 12 lựa chọn chép từ Cài đặt), tạo ảnh QR và tải lên; nối Form với Google Sheet, chia sẻ "Người xem", dán link và bấm Kiểm tra Sheet; chọn món bé đã bốc và video. Lấy 1–2 điện thoại gửi thử, rồi xoá câu trả lời thử.

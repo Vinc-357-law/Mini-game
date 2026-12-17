@@ -24,10 +24,13 @@ const OLD_CAREER_LISTS = [
   ],
 ].map((l) => l.join('\n'));
 
+// Google Form của chủ tiệc cho Game 1 (khách quét QR để đoán)
+const FORM_URL = 'https://forms.gle/raLPjASoBs5F5WGaA';
+
 export const SAMPLE = {
   babyName: 'Linh',
   babyGender: 'girl',          // bé thôi nôi là bé gái / bé trai (hình trong Game 1)
-  formUrl: '',                 // link Google Form (hiện chữ dưới mã QR; chưa có ảnh QR thì web tự vẽ QR từ link)
+  formUrl: FORM_URL,           // link Google Form (hiện chữ dưới mã QR; chưa có ảnh QR thì web tự vẽ QR từ link)
   qrImage: '',                 // ảnh mã QR chủ tiệc tự tạo (data URL)
   sheetUrl: '',                // link Google Sheet câu trả lời của Form (để chấm ai đoán trúng)
   babyPick: '',                // món bé đã bốc trong video (chọn sẵn, bí mật) — lưu theo slug của món
@@ -100,6 +103,7 @@ const listeners = new Set();
   let changed = false;
   if (OLD_CAREER_LISTS.includes(s.careers)) { s.careers = SAMPLE.careers; changed = true; }
   if (s.babyName === 'Na') { s.babyName = SAMPLE.babyName; changed = true; }
+  if (!(s.formUrl || '').trim()) { s.formUrl = FORM_URL; changed = true; }   // chưa dán link Form → dùng Form của chủ tiệc
   ['voteUrl', 'ownerPin', 'faceTracking'].forEach((k) => { if (k in s) { delete s[k]; changed = true; } });
   if (changed) { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* bỏ qua */ } }
 }
